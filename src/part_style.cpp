@@ -251,7 +251,7 @@ float DefaultVar(const PartContext &c, Part part, PartVar var) {
         }
     case PartVar::TrackHeight:
         if (part == Part::Slider)
-            return modern ? std::round(4.f * s) : frame;
+            return modern ? std::round(6.f * s) : frame;
         if (part == Part::Progress)
             return DefaultVar(c, part, PartVar::Height);
         return part == Part::Toggle ? std::round(font * parts.toggleHeightScale) : 0.f;
@@ -288,6 +288,9 @@ ImVec4 DefaultColor(const PartContext &c, Part part, PartState state, PartColor 
             return accent;
         if (modern && c.theme.applied && !c.theme.highContrast && !detail::IsOutlined(ImGui::GetStyle()) &&
             state == PartState::Rest) {
+            // A check box or radio ring is the control itself, so its edge needs a 3:1-ish boundary, not a hairline.
+            if (part == Part::Checkbox || part == Part::Radio)
+                return detail::WithAlpha(StyleColor(ImGuiCol_Text), c.theme.scheme == ColorScheme::Dark ? .42f : .38f);
             return detail::WithAlpha(StyleColor(ImGuiCol_Text), c.theme.scheme == ColorScheme::Dark ? .12f : .14f);
         }
         return StyleColor(map.border);
@@ -745,6 +748,7 @@ void SetPartTheme(const Theme &theme, float scale) {
     state.applied = true;
     state.look = theme.look;
     state.surfaceStyle = theme.surfaceStyle;
+    state.sliderLook = theme.sliderLook;
     state.scheme = theme.scheme;
     state.highContrast = theme.contrast == ContrastMode::HighContrast;
     state.scale = scale;

@@ -175,15 +175,20 @@ void NodeInspector(EditorFrame &f, NodeId id) {
     char title[128]{};
     std::copy_n(n->title.data(), std::min(n->title.size(), sizeof(title) - 1), title);
     ImGui::BeginDisabled(f.options.readOnly || Locked(f, *n));
-    const bool rename = ImGui::InputText("Name", title, sizeof(title), ImGuiInputTextFlags_EnterReturnsTrue);
+    ImGui::TextDisabled("Name");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const bool rename = ImGui::InputText("##name", title, sizeof(title), ImGuiInputTextFlags_EnterReturnsTrue);
     if ((rename || ImGui::IsItemDeactivatedAfterEdit()) && std::string_view(title) != n->title) {
         auto r = Request(f, EditKind::Rename, id);
         std::copy(std::begin(title), std::end(title), r.text.begin());
         f.requests->Push(r);
     }
-    if (ImGui::SmallButton("Collapse / expand"))
+    const char *collapseLabel = n->collapsed ? "Expand" : "Collapse";
+    if (ImGui::SmallButton(collapseLabel))
         QueueCommand(f, EditKind::Collapse, id);
-    ImGui::SameLine();
+    const float bypassW = ImGui::CalcTextSize("Bypass").x + ImGui::GetStyle().FramePadding.x * 2.f;
+    if (ImGui::GetContentRegionAvail().x >= bypassW + ImGui::GetStyle().ItemSpacing.x)
+        ImGui::SameLine();
     if (ImGui::SmallButton("Bypass"))
         QueueCommand(f, EditKind::Bypass, id);
     ImGui::EndDisabled();
@@ -479,11 +484,38 @@ void Preview(EditorFrame &f, std::span<const PreviewOutput> outputs,
     auto &p = GetPreview(*f.state, f.node->id);
     float z = float(f.state->zoom);
     ImGui::Separator();
-    if (ImGui::SmallButton(p.collapsed ? "> Preview" : "v Preview"))
+    const float availW = std::max(1.f, ImGui::GetContentRegionAvail().x);
+    const float rowH = std::max(ImGui::GetTextLineHeight() + 6.f * z, 20.f * z);
+    const float menuW = std::max(24.f * z, ImGui::CalcTextSize("...").x + 10.f * z);
+    const float toggleW = std::max(1.f, availW - menuW - ImGui::GetStyle().ItemSpacing.x);
+    const ImVec2 togglePos = ImGui::GetCursorScreenPos();
+    if (ImGui::InvisibleButton("##preview-toggle", {toggleW, rowH}))
         p.collapsed = !p.collapsed;
+    const bool toggleHover = ImGui::IsItemHovered();
+    auto *pdl = ImGui::GetWindowDrawList();
+    if (toggleHover)
+        pdl->AddRectFilled(togglePos, {togglePos.x + toggleW, togglePos.y + rowH},
+                           Color(WithAlpha(f.style.text, .07f)), 4.f * z);
+    const float chevSize = std::clamp(ImGui::GetFontSize() * .42f, 5.f, 9.f);
+    const ImU32 iconCol = Color(toggleHover ? f.style.text : f.style.muted);
+    ::imkit::detail::DrawChevron(pdl, {togglePos.x + chevSize * .8f + 2.f * z, togglePos.y + rowH * .5f}, chevSize,
+                                 iconCol, p.collapsed ? ImGuiDir_Right : ImGuiDir_Down, 1.5f);
+    pdl->AddText({togglePos.x + chevSize * 2.f + 6.f * z, togglePos.y + (rowH - ImGui::GetFontSize()) * .5f},
+                 Color(toggleHover ? f.style.text : f.style.muted), "Preview");
     ImGui::SameLine();
-    if (ImGui::SmallButton("...##preview-actions"))
+    const ImVec2 menuPos = ImGui::GetCursorScreenPos();
+    if (ImGui::InvisibleButton("##preview-actions", {menuW, rowH}))
         ImGui::OpenPopup("Preview actions");
+    const bool menuHover = ImGui::IsItemHovered();
+    if (menuHover)
+        pdl->AddRectFilled(menuPos, {menuPos.x + menuW, menuPos.y + rowH}, Color(WithAlpha(f.style.text, .08f)),
+                           4.f * z);
+    const float dotR = std::max(1.2f, 1.5f * z);
+    const float dotY = menuPos.y + rowH * .5f, dotCx = menuPos.x + menuW * .5f, dotGap = dotR * 3.2f;
+    const ImU32 dotCol = Color(menuHover ? f.style.text : f.style.muted);
+    pdl->AddCircleFilled({dotCx - dotGap, dotY}, dotR, dotCol);
+    pdl->AddCircleFilled({dotCx, dotY}, dotR, dotCol);
+    pdl->AddCircleFilled({dotCx + dotGap, dotY}, dotR, dotCol);
     if (ImGui::BeginPopup("Preview actions")) {
         if (ImGui::MenuItem("Open"))
             p.expanded = true;

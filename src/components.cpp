@@ -545,9 +545,19 @@ bool Toggle(const char *label, bool *value, ComponentOptions options) {
     for (auto color : hidden)
         ImGui::PushStyleColor(color, ImVec4(0, 0, 0, 0));
     // The hit square is toggleHeightScale font heights (1.75 by default): a switch needs less height than a 30 px control.
+    // The ImKit checkbox sizes its square from boxSize, so the switch passes its own size rather than frame padding.
     const float toggleScale = detail::CurrentParts().toggleHeightScale;
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {ImGui::GetStyle().FramePadding.x, std::max(1.f, ImGui::GetFontSize() * (toggleScale - 1.f) * .5f)});
-    bool changed = imkit::Checkbox(label, value);
+    CheckboxStyle square; // Part lengths are design pixels.
+    const auto &partTheme = detail::CurrentPartTheme();
+    const float designScale = std::max(.01f, partTheme.applied ? partTheme.scale : ImGui::GetStyle().FontScaleMain);
+    square.boxSize = std::round(ImGui::GetFontSize() * toggleScale) / designScale;
+    for (PartState state : {PartState::Rest, PartState::Hover, PartState::Pressed, PartState::On, PartState::Disabled}) {
+        square.colors[state].fill = ImVec4(0, 0, 0, 0); // The switch draws itself below; the square only lays out.
+        square.colors[state].border = ImVec4(0, 0, 0, 0);
+        square.colors[state].mark = ImVec4(0, 0, 0, 0);
+    }
+    bool changed = imkit::Checkbox(label, value, square);
     ImGui::PopStyleVar();
     if(SemanticItem(options,label,accessibility::SemanticRole::Toggle,accessibility::SemanticAction::Toggle,*value)) {
         *value=!*value; changed=true;
@@ -582,7 +592,9 @@ bool Toggle(const char *label, bool *value, ComponentOptions options) {
     // The thumb overshoots slightly mid-travel, then settles.
     const float travel = position + std::sin(position * 3.14159265f) * .06f;
     const float left = min.x + trackHeight * .5f, right = min.x + trackWidth - trackHeight * .5f;
-    d->AddCircleFilled({left + (right - left) * travel, y + trackHeight * .5f}, thumbRadius, ImGui::GetColorU32(thumb));
+    const ImVec2 thumbCenter{left + (right - left) * travel, y + trackHeight * .5f};
+    d->AddCircleFilled({thumbCenter.x, thumbCenter.y + 1.f}, thumbRadius + .5f, IM_COL32(0, 0, 0, 48));
+    d->AddCircleFilled(thumbCenter, thumbRadius, ImGui::GetColorU32(thumb));
     if (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible)
         detail::DrawFocusGlow(d, {min.x, y}, {min.x + trackWidth, y + trackHeight}, trackHeight * .5f, 1.f,
                               style.Colors[ImGuiCol_NavCursor], 1.5f);

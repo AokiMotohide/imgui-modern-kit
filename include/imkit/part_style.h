@@ -129,7 +129,14 @@ struct PartStyle {
 struct ButtonStyle : PartStyle { std::optional<float> pressDepth; };
 struct CheckboxStyle : PartStyle { std::optional<float> boxSize, markWidth; };
 struct RadioStyle : PartStyle { std::optional<float> boxSize, markWidth; };
-struct SliderStyle : PartStyle { std::optional<float> trackHeight, thumbSize; };
+// Track: a rail with a round thumb and the value in a fixed-width chip at the end. Fill: the whole frame is the
+// slider, tinted up to the value, with the value centred inside (compact, reads well in narrow columns and nodes).
+// Track falls back to Fill when the frame is too narrow to hold a rail and the value. Not part of named styles.
+enum class SliderLook : std::uint8_t { Track, Fill };
+struct SliderStyle : PartStyle {
+    std::optional<float> trackHeight, thumbSize;
+    std::optional<SliderLook> look; // Unset follows Theme::sliderLook.
+};
 struct DragStyle : PartStyle {};
 struct InputStyle : PartStyle {};
 struct ComboStyle : PartStyle { std::optional<float> markWidth; };       // markWidth: the chevron stroke.

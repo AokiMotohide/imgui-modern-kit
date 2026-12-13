@@ -10,6 +10,7 @@ struct PartThemeState {
     bool applied = false;
     ThemeLook look = ThemeLook::Modern;
     SurfaceStyle surfaceStyle = SurfaceStyle::Flat;
+    SliderLook sliderLook = SliderLook::Track;
     ColorScheme scheme = ColorScheme::Dark;
     bool highContrast = false;
     float scale = 1.f;
@@ -33,6 +34,7 @@ const PartThemeState &CurrentPartTheme();
 PartThemeState &MutablePartTheme();
 inline bool ClassicLook() { return CurrentPartTheme().look == ThemeLook::Classic; }
 inline SurfaceStyle CurrentSurfaceStyle() { return CurrentPartTheme().surfaceStyle; }
+inline SliderLook CurrentSliderLook() { return CurrentPartTheme().sliderLook; }
 inline bool CurrentIsDark() { return CurrentPartTheme().scheme == ColorScheme::Dark; }
 
 // How a part maps onto Dear ImGui's style, for defaults, for detecting ImGui pushes and for projecting values.

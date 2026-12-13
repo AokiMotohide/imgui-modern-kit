@@ -132,12 +132,12 @@ enum class NodeLinkArrow : std::uint8_t { Middle, None, End };
 // Node editor look, read by node_editor::MakeNodeStyle. Colours with alpha zero and unset numbers follow the
 // semantic tokens, so a theme that never mentions nodes still styles them.
 struct NodeTokens {
-    NodeHeaderFill headerFill = NodeHeaderFill::Strip;
+    NodeHeaderFill headerFill = NodeHeaderFill::Tinted;
     NodeLinkColor linkColor = NodeLinkColor::OutputType;
     NodeLinkArrow linkArrow = NodeLinkArrow::Middle;
     ImVec4 canvas{}, grid{}, header{};
     std::optional<float> headerTint, rounding, headerHeight, pinRadius, linkWidth, gridSize, pinSeat, flowLinkWidth;
-    bool hollowPins = false, highlightLinks = false;
+    bool hollowPins = true, highlightLinks = true;
 };
 // The large regions of an application window. Neighbouring regions differ in lightness, so the toolbar band, the side
 // panels, the work area and a strip of video previews read as separate places in every theme. Panel (lists) and
@@ -189,6 +189,7 @@ struct Theme {
     NodeTokens node{};
     ThemeLook look = ThemeLook::Modern;
     SurfaceStyle surfaceStyle = SurfaceStyle::Flat;
+    SliderLook sliderLook = SliderLook::Track; // Default look of ImKit sliders; SliderStyle::look overrides per call.
     // Per part and state values (L1, part_style.h): `button.height`, `checkbox.on.fill`, `slider.thumb.size`.
     // Unset entries follow the tokens above. Lengths are design pixels.
     PartOverrides partOverrides{};

@@ -465,6 +465,34 @@ void ApplyLayout(EditorFrame &f, int action) {
     if (result)
         QueueLayout(f.graph, std::span(changes).first(result.count), *f.requests, f.state->nextOperation++);
 }
+void DrawEllipsisText(ImDrawList *dl, ImVec2 pos, float maxWidth, ImU32 color, std::string_view text) {
+    if (!dl || text.empty() || maxWidth <= 1.f)
+        return;
+    const char *begin = text.data(), *end = text.data() + text.size();
+    if (ImGui::CalcTextSize(begin, end).x <= maxWidth) {
+        dl->AddText(pos, color, begin, end);
+        return;
+    }
+    const char *dots = "...";
+    const float dotsW = ImGui::CalcTextSize(dots).x;
+    if (dotsW >= maxWidth) {
+        dl->PushClipRect(pos, {pos.x + maxWidth, pos.y + ImGui::GetTextLineHeight() + 2.f}, true);
+        dl->AddText(pos, color, dots);
+        dl->PopClipRect();
+        return;
+    }
+    std::size_t keep = text.size();
+    while (keep > 0) {
+        --keep;
+        while (keep > 0 && (static_cast<unsigned char>(text[keep]) & 0xC0u) == 0x80u)
+            --keep;
+        if (ImGui::CalcTextSize(begin, begin + keep).x + dotsW <= maxWidth)
+            break;
+    }
+    std::string out(begin, keep);
+    out += dots;
+    dl->AddText(pos, color, out.c_str());
+}
 } // namespace detail
 using namespace detail;
 NodeStyle MakeNodeStyle(const Theme &t) {

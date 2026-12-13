@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <type_traits>
 #include <string_view>
 
 // Wave 2 (part 1 & 2) widgets: buttons, checkboxes, radios, sliders, drags and inputs.
@@ -152,6 +154,35 @@ void FormatSliderValue(char *buf, std::size_t bufSize, const char *format, T val
     std::snprintf(buf, bufSize, format, value);
 }
 
+// The value at `t` along the visible rail, rounded to the format the way ImGui rounds its own sliders.
+template <class T>
+T SliderValueAt(float t, T minimum, T maximum, const char *format, ImGuiSliderFlags flags) {
+    const double lo = static_cast<double>(minimum), hi = static_cast<double>(maximum);
+    double v = (flags & ImGuiSliderFlags_Logarithmic) && lo > 0.0 && hi > 0.0 ? lo * std::pow(hi / lo, double(t))
+                                                                              : lo + (hi - lo) * double(t);
+    v = std::clamp(v, std::min(lo, hi), std::max(lo, hi));
+    if constexpr (std::is_integral_v<T>) {
+        return static_cast<T>(std::llround(v));
+    } else {
+        if (!(flags & ImGuiSliderFlags_NoRoundToFormat) && format && std::strchr(format, '%')) {
+            char buf[64]{};
+            std::snprintf(buf, sizeof(buf), format, static_cast<T>(v));
+            const char *p = buf;
+            while (*p && !std::strchr("+-.0123456789", *p))
+                ++p;
+            char *end = nullptr;
+            const double rounded = *p ? std::strtod(p, &end) : v;
+            if (end != p && std::isfinite(rounded))
+                v = rounded;
+        }
+        return static_cast<T>(v);
+    }
+}
+
+// Track: a rail, a round thumb (light knob, accent core) and the value in a fixed-width chip at the end, so the
+// figure stays legible and does not jump while dragging. Fill: the frame itself is the slider, tinted up to the value
+// with a short handle bar and the value centred. Track falls back to Fill when the frame cannot hold rail and chip.
+// The value follows the visible rail, so the thumb stays under the pointer even though the chip shortens the rail.
 template <class T, class NativeCall>
 bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const char *format, const char *defaultFormat,
                       ImGuiSliderFlags flags, const SliderStyle &style, bool vertical, ImVec2 vSize,
@@ -186,6 +217,37 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
     const float frameH = vertical ? vSize.y : ImGui::GetFrameHeight();
     const ImVec2 frameMax{frameMin.x + frameW, frameMin.y + frameH};
 
+    // Geometry first: the rail decides how the pointer maps to a value.
+    const char *fmt = (format && *format) ? format : defaultFormat;
+    char textBuf[64]{};
+    float chipText = 0.f;
+    for (T sample : {minimum, maximum, *value}) {
+        FormatSliderValue(textBuf, sizeof(textBuf), fmt, sample);
+        chipText = std::max(chipText, ImGui::CalcTextSize(textBuf).x);
+    }
+    const float lineH = ImGui::GetTextLineHeight();
+    const float chipPad = std::round(std::max(6.f, ImGui::GetFontSize() * .5f));
+    const float chipW = chipText + chipPad * 2.f;
+    const float gap = std::max(4.f, r.Var(PartVar::Gap));
+    const float thumbR = thumbSize * .5f;
+    const bool fits = vertical ? frameH >= lineH + gap + thumbSize * 3.f
+                               : frameW - chipW - gap - thumbSize >= thumbSize * 3.f;
+    const bool fillLook = style.look.value_or(detail::CurrentSliderLook()) == SliderLook::Fill || !fits;
+    const float fillInset = std::max(2.f, std::round(frameH * .12f));
+    ImVec2 railMin, railMax; // Where the minimum and maximum sit.
+    if (fillLook) {
+        railMin = vertical ? ImVec2{frameMin.x, frameMin.y + fillInset} : ImVec2{frameMin.x + fillInset, frameMin.y};
+        railMax = vertical ? ImVec2{frameMax.x, frameMax.y - fillInset} : ImVec2{frameMax.x - fillInset, frameMax.y};
+    } else if (vertical) {
+        const float cx = (frameMin.x + frameMax.x) * .5f;
+        railMin = {cx, frameMin.y + lineH + gap + thumbR};
+        railMax = {cx, frameMax.y - thumbR};
+    } else {
+        const float cy = (frameMin.y + frameMax.y) * .5f;
+        railMin = {frameMin.x + thumbR, cy};
+        railMax = {frameMax.x - chipW - gap - thumbR, cy};
+    }
+
     ImDrawList *draw = ImGui::GetWindowDrawList();
     auto &splitter = detail::SharedSplitter();
     splitter.Split(draw, 2);
@@ -197,7 +259,8 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
         ImGui::PushStyleColor(col, clear);
     }
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
-    const bool changed = nativeCall(label, value, minimum, maximum, format, flags);
+    const T before = *value;
+    bool changed = nativeCall(label, value, minimum, maximum, format, flags);
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(7);
 
@@ -207,27 +270,40 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
     const bool focused = ImGui::IsItemFocused();
     const bool focusVisible = focused && GImGui->NavCursorVisible;
 
+    // Pointer drags follow the visible rail. A press on the value chip leaves the value alone (double-click types).
+    // Logarithmic sliders whose range touches zero keep ImGui's mapping and its zero dead zone.
+    const bool logNative = (flags & ImGuiSliderFlags_Logarithmic) &&
+                           !(static_cast<double>(minimum) > 0.0 && static_cast<double>(maximum) > 0.0);
+    if (active && !logNative && GImGui->ActiveIdSource == ImGuiInputSource_Mouse && !ImGui::TempInputIsActive(id)) {
+        ImGuiStorage *storage = ImGui::GetStateStorage();
+        const ImGuiID chipKey = ImHashData(&id, sizeof id, 0x63u);
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        if (ImGui::IsItemActivated())
+            storage->SetBool(chipKey, !fillLook && !vertical && mouse.x > railMax.x + thumbR + gap * .5f);
+        T next = before;
+        if (!storage->GetBool(chipKey)) {
+            const float t = vertical ? (railMax.y - mouse.y) / std::max(1.f, railMax.y - railMin.y)
+                                     : (mouse.x - railMin.x) / std::max(1.f, railMax.x - railMin.x);
+            next = SliderValueAt(std::clamp(t, 0.f, 1.f), minimum, maximum, fmt, flags);
+        }
+        *value = next;
+        changed = next != before;
+        if (changed)
+            ImGui::MarkItemEdited(id);
+    }
+
     const float hover01 = AnimatePart(ImHashData(&id, sizeof id, 0x68u), hovered ? 1.f : 0.f);
     const float active01 = AnimatePart(ImHashData(&id, sizeof id, 0x61u), active ? 1.f : 0.f);
     const float focus01 = AnimatePart(ImHashData(&id, sizeof id, 0x66u), focusVisible ? 1.f : 0.f);
 
     splitter.SetCurrentChannel(draw, 0);
 
-    const char *fmt = (format && *format) ? format : defaultFormat;
     char valueBuf[64]{};
     FormatSliderValue(valueBuf, sizeof(valueBuf), fmt, *value);
     const ImVec2 valueSize = ImGui::CalcTextSize(valueBuf);
-    const float gap = r.Var(PartVar::Gap);
-    const float rightPad = imguiStyle.ItemInnerSpacing.x * .5f;
-    const float valueBoxW =
-        (!vertical && frameW > thumbSize * 2.5f + valueSize.x + gap + rightPad) ? (valueSize.x + gap + rightPad) : 0.f;
-
-    const float trackH = std::max(2.f, std::min(r.Var(PartVar::TrackHeight), frameH));
-    const float trackRadius = std::min(r.Var(PartVar::Radius), trackH * .5f);
-    const float thumbR = thumbSize * .5f;
-
-    const ImVec2 trackAreaMin = frameMin;
-    const ImVec2 trackAreaMax{frameMax.x - valueBoxW, frameMax.y};
+    const float radius = r.Var(PartVar::Radius);
+    const float borderW = std::max(1.f, r.Var(PartVar::BorderWidth));
+    const bool dark = detail::CurrentIsDark();
 
     ImVec4 trackFill = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Fill);
     if (!disabled) {
@@ -238,11 +314,15 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
     if (!disabled) {
         markCol = detail::MixColor(markCol, r.Color(PartState::Hover, PartColor::Mark), hover01);
         markCol = detail::MixColor(markCol, r.Color(PartState::Active, PartColor::Mark), active01);
-        if (!detail::CurrentIsDark()) {
+        if (!dark) {
             const ImVec4 textInk = r.Color(PartState::Rest, PartColor::Text);
             markCol = detail::MixToContrast(markCol, textInk, 0.f, 3.0f, {trackFill, ImVec4(1.f, 1.f, 1.f, 1.f)});
         }
     }
+    ImVec4 border = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Border);
+    if (!disabled)
+        border = detail::MixColor(border, r.Color(PartState::Hover, PartColor::Border), hover01);
+    const ImVec4 textCol = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Text);
 
     const double span = static_cast<double>(maximum) - static_cast<double>(minimum);
     double raw = span != 0.0 ? (static_cast<double>(*value) - static_cast<double>(minimum)) / span : 0.0;
@@ -252,65 +332,98 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
     }
     const float ratio = std::isfinite(raw) ? static_cast<float>(std::clamp(raw, 0.0, 1.0)) : 0.f;
 
-    if (vertical) {
-        const float cx = (trackAreaMin.x + trackAreaMax.x) * .5f;
-        const ImVec2 tMin{cx - trackH * .5f, trackAreaMin.y + thumbR};
-        const ImVec2 tMax{cx + trackH * .5f, trackAreaMax.y - thumbR};
-        DrawSmoothRect(draw, tMin, tMax, ImGui::GetColorU32(trackFill), trackRadius);
-        const float thumbY = tMax.y - (tMax.y - tMin.y) * ratio;
-        if (tMax.y - thumbY > .5f)
-            DrawSmoothRect(draw, {tMin.x, thumbY}, tMax, ImGui::GetColorU32(markCol), trackRadius);
-        if (disabled) {
-            DrawDashedRect(draw, tMin, tMax, trackRadius,
-                           ImGui::GetColorU32(r.Color(PartState::Disabled, PartColor::Border)), 1.f, 3.f);
+    auto drawFrameBorder = [&](ImVec2 a, ImVec2 b) {
+        if (disabled)
+            DrawDashedRect(draw, a, b, radius, ImGui::GetColorU32(border), borderW, std::max(3.f, borderW * 2.5f));
+        else
+            DrawSmoothRectBorder(draw, a, b, ImGui::GetColorU32(border), radius, borderW);
+    };
+
+    if (fillLook) {
+        DrawSmoothRect(draw, frameMin, frameMax, ImGui::GetColorU32(trackFill), radius);
+        const float tintAlpha = disabled ? .14f : (dark ? .30f : .20f) + hover01 * .06f + active01 * .06f;
+        const ImU32 tint = ImGui::GetColorU32(detail::WithAlpha(markCol, tintAlpha));
+        // Keep the edge marker quiet at rest so centred digits stay unobstructed; strengthen while hovering or dragging.
+        const float handleAlpha = disabled ? .25f : (.42f + hover01 * .33f + active01 * .25f);
+        const ImU32 handle = ImGui::GetColorU32(detail::WithAlpha(markCol, std::min(1.f, handleAlpha)));
+        const float bar = 1.5f + hover01 * .5f + active01 * 1.f;
+        if (vertical) {
+            const float y = railMax.y - (railMax.y - railMin.y) * ratio;
+            if (frameMax.y - y > 1.f) {
+                const ImDrawFlags corners = y <= frameMin.y + radius ? ImDrawFlags_RoundCornersAll
+                                                                    : ImDrawFlags_RoundCornersBottom;
+                draw->AddRectFilled({frameMin.x, y}, frameMax, tint, radius, corners);
+            }
+            const float inset = frameW * .22f;
+            draw->AddRectFilled({frameMin.x + inset, y - bar * .5f}, {frameMax.x - inset, y + bar * .5f}, handle,
+                                bar * .5f);
+        } else {
+            const float x = railMin.x + (railMax.x - railMin.x) * ratio;
+            if (x - frameMin.x > 1.f) {
+                const ImDrawFlags corners = x >= frameMax.x - radius ? ImDrawFlags_RoundCornersAll
+                                                                    : ImDrawFlags_RoundCornersLeft;
+                draw->AddRectFilled(frameMin, {x, frameMax.y}, tint, radius, corners);
+            }
+            const float inset = frameH * .24f;
+            draw->AddRectFilled({x - bar * .5f, frameMin.y + inset}, {x + bar * .5f, frameMax.y - inset}, handle,
+                                bar * .5f);
         }
-        const ImVec2 thumbCenter{cx, thumbY};
-        if (!disabled && (active01 > .01f || hover01 > .01f)) {
-            const float ringAlpha = std::max(active01 * .28f, hover01 * .16f);
-            draw->AddCircleFilled(thumbCenter, thumbR + 4.f * std::max(active01, hover01 * .6f),
-                                  ImGui::GetColorU32(detail::WithAlpha(markCol, ringAlpha)), 24);
-        }
-        const ImVec4 thumbFill = disabled ? markCol : ImVec4(1.f, 1.f, 1.f, 1.f);
-        if (!disabled && detail::CurrentSurfaceStyle() == SurfaceStyle::Tactile)
-            draw->AddCircleFilled({thumbCenter.x, thumbCenter.y + 1.f}, thumbR + .5f, IM_COL32(0, 0, 0, 64), 24);
-        draw->AddCircleFilled(thumbCenter, thumbR, ImGui::GetColorU32(thumbFill), 24);
-        draw->AddCircle(thumbCenter, thumbR - .5f, ImGui::GetColorU32(markCol), 24, 1.5f);
+        drawFrameBorder(frameMin, frameMax);
+        const ImVec4 clip{frameMin.x, frameMin.y, frameMax.x, frameMax.y};
+        const ImVec2 valPos{frameMin.x + std::max(0.f, (frameW - valueSize.x) * .5f),
+                            vertical ? frameMin.y + fillInset : frameMin.y + (frameH - valueSize.y) * .5f};
+        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf, nullptr,
+                      0.f, &clip);
     } else {
-        const float cy = (trackAreaMin.y + trackAreaMax.y) * .5f;
-        const ImVec2 tMin{trackAreaMin.x + thumbR, cy - trackH * .5f};
-        const ImVec2 tMax{trackAreaMax.x - thumbR, cy + trackH * .5f};
-        DrawSmoothRect(draw, tMin, tMax, ImGui::GetColorU32(trackFill), trackRadius);
-        const float thumbX = tMin.x + (tMax.x - tMin.x) * ratio;
-        if (thumbX - tMin.x > .5f)
-            DrawSmoothRect(draw, tMin, {thumbX, tMax.y}, ImGui::GetColorU32(markCol), trackRadius);
+        const float trackH = std::max(2.f, std::min(r.Var(PartVar::TrackHeight), vertical ? frameW : frameH));
+        const float trackRadius = std::min(radius, trackH * .5f);
+        ImVec2 thumbCenter;
+        if (vertical) {
+            const ImVec2 tMin{railMin.x - trackH * .5f, railMin.y}, tMax{railMax.x + trackH * .5f, railMax.y};
+            DrawSmoothRect(draw, tMin, tMax, ImGui::GetColorU32(trackFill), trackRadius);
+            const float y = tMax.y - (tMax.y - tMin.y) * ratio;
+            if (tMax.y - y > .5f)
+                DrawSmoothRect(draw, {tMin.x, y}, tMax, ImGui::GetColorU32(markCol), trackRadius);
+            thumbCenter = {railMin.x, y};
+            const ImVec2 valPos{frameMin.x + (frameW - valueSize.x) * .5f, frameMin.y};
+            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf);
+        } else {
+            const ImVec2 tMin{railMin.x, railMin.y - trackH * .5f}, tMax{railMax.x, railMax.y + trackH * .5f};
+            DrawSmoothRect(draw, tMin, tMax, ImGui::GetColorU32(trackFill), trackRadius);
+            const float x = tMin.x + (tMax.x - tMin.x) * ratio;
+            if (x - tMin.x > .5f)
+                DrawSmoothRect(draw, tMin, {x, tMax.y}, ImGui::GetColorU32(markCol), trackRadius);
+            thumbCenter = {x, railMin.y};
+            // Value chip: an input-like box of fixed width, figures right-aligned so digits stay put.
+            const ImVec2 chipMin{frameMax.x - chipW, frameMin.y}, chipMax = frameMax;
+            const ImVec4 chipFill = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Fill);
+            DrawSmoothRect(draw, chipMin, chipMax, ImGui::GetColorU32(chipFill), radius);
+            drawFrameBorder(chipMin, chipMax);
+            const ImVec2 valPos{chipMax.x - chipPad - valueSize.x, frameMin.y + (frameH - valueSize.y) * .5f};
+            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf);
+        }
         if (disabled) {
-            DrawDashedRect(draw, tMin, tMax, trackRadius,
-                           ImGui::GetColorU32(r.Color(PartState::Disabled, PartColor::Border)), 1.f, 3.f);
+            DrawDashedRect(draw, {thumbCenter.x - thumbR, thumbCenter.y - thumbR},
+                           {thumbCenter.x + thumbR, thumbCenter.y + thumbR}, thumbR, ImGui::GetColorU32(border), 1.f,
+                           3.f);
+        } else {
+            const float lift = std::max(hover01 * .6f, active01);
+            if (lift > .01f)
+                draw->AddCircleFilled(thumbCenter, thumbR + 5.f * lift,
+                                      ImGui::GetColorU32(detail::WithAlpha(markCol, .10f + active01 * .12f)), 32);
+            draw->AddCircleFilled({thumbCenter.x, thumbCenter.y + 1.f}, thumbR + .5f,
+                                  IM_COL32(0, 0, 0, dark ? 110 : 46), 32);
+            const ImVec4 knob = dark ? ImVec4(.95f, .96f, .97f, 1.f) : ImVec4(1.f, 1.f, 1.f, 1.f);
+            draw->AddCircleFilled(thumbCenter, thumbR, ImGui::GetColorU32(knob), 32);
+            if (!dark)
+                draw->AddCircle(thumbCenter, thumbR - .5f, IM_COL32(0, 0, 0, 34), 32, 1.f);
+            const float core = thumbR * (.46f + hover01 * .10f - active01 * .08f);
+            draw->AddCircleFilled(thumbCenter, core, ImGui::GetColorU32(markCol), 24);
         }
-        const ImVec2 thumbCenter{thumbX, cy};
-        if (!disabled && (active01 > .01f || hover01 > .01f)) {
-            const float ringAlpha = std::max(active01 * .28f, hover01 * .16f);
-            draw->AddCircleFilled(thumbCenter, thumbR + 4.f * std::max(active01, hover01 * .6f),
-                                  ImGui::GetColorU32(detail::WithAlpha(markCol, ringAlpha)), 24);
-        }
-        const ImVec4 thumbFill = disabled ? markCol : ImVec4(1.f, 1.f, 1.f, 1.f);
-        if (!disabled && detail::CurrentSurfaceStyle() == SurfaceStyle::Tactile)
-            draw->AddCircleFilled({thumbCenter.x, thumbCenter.y + 1.f}, thumbR + .5f, IM_COL32(0, 0, 0, 64), 24);
-        draw->AddCircleFilled(thumbCenter, thumbR, ImGui::GetColorU32(thumbFill), 24);
-        draw->AddCircle(thumbCenter, thumbR - .5f, ImGui::GetColorU32(markCol), 24, 1.5f);
     }
 
     if (focus01 > 0.f)
-        DrawFocusRing(draw, frameMin, frameMax, r.Var(PartVar::Radius), focus01, r.Var(PartVar::FocusRing));
-
-    const ImVec4 textCol = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Text);
-    if (valueBoxW > 0.f) {
-        const ImVec2 valPos{frameMax.x - rightPad - valueSize.x, frameMin.y + (frameH - valueSize.y) * .5f};
-        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf);
-    } else if (vertical) {
-        const ImVec2 valPos{frameMin.x + (frameW - valueSize.x) * .5f, frameMin.y + 2.f};
-        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf);
-    }
+        DrawFocusRing(draw, frameMin, frameMax, radius, focus01, r.Var(PartVar::FocusRing));
 
     const std::string_view visible = detail::VisibleLabel(label);
     if (!visible.empty()) {
@@ -408,16 +521,17 @@ bool DrawModernDrag(const char *label, const DragStyle &style, NativeCall native
         DrawSmoothRectBorder(draw, frameMin, frameMax, ImGui::GetColorU32(border), radius, bw);
     }
 
-    if (frameW > 28.f) {
+    // Scrub hint: a chevron at each edge, shown while the pointer is over the field, so a resting form stays calm.
+    const float scrub01 = std::max(hover01, active01);
+    if (frameW > 48.f && !disabled && scrub01 > .01f) {
         const float padX = r.Var(PartVar::PaddingX);
-        const float chevSize = std::clamp(ImGui::GetFontSize() * .34f, 4.f, 7.f);
+        const float chevSize = std::clamp(ImGui::GetFontSize() * .36f, 4.f, 7.f);
         const float cy = (frameMin.y + frameMax.y) * .5f;
-        const float cx = frameMin.x + padX + chevSize * .9f;
-        const float alpha = disabled ? .25f : (active ? .85f : hovered ? .65f : .38f);
+        const float inset = std::max(chevSize, padX * .55f);
         const ImU32 scrubCol = ImGui::GetColorU32(
-            detail::WithAlpha(r.Color(PartState::Rest, PartColor::Text), alpha));
-        DrawChevron(draw, {cx - chevSize * .45f, cy}, chevSize, scrubCol, ImGuiDir_Left, 1.3f);
-        DrawChevron(draw, {cx + chevSize * .45f, cy}, chevSize, scrubCol, ImGuiDir_Right, 1.3f);
+            detail::WithAlpha(r.Color(PartState::Rest, PartColor::Text), scrub01 * (.40f + active01 * .35f)));
+        DrawChevron(draw, {frameMin.x + inset, cy}, chevSize, scrubCol, ImGuiDir_Left, 1.5f);
+        DrawChevron(draw, {frameMax.x - inset, cy}, chevSize, scrubCol, ImGuiDir_Right, 1.5f);
     }
 
     if (focus01 > 0.f && !disabled)

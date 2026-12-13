@@ -751,9 +751,8 @@ bool BeginNode(EditorFrame &f, NodeId id) {
             title += ' ';
         title.append(n->title);
         if (!headerHooked) {
-            dl->PushClipRect({x, a.y}, {std::max(x, right), a.y + header}, true);
-            dl->AddText({x, a.y + (header - ImGui::GetFontSize()) / 2}, Color(ink), title.c_str());
-            dl->PopClipRect();
+            DrawEllipsisText(dl, {x, a.y + (header - ImGui::GetFontSize()) / 2}, std::max(0.f, right - x), Color(ink),
+                             title);
         }
     }
     if (ImGui::IsItemClicked()) {
@@ -854,10 +853,29 @@ void EndNode(EditorFrame &f) {
             auto color = n->status == Status::Error     ? st.error
                          : n->status == Status::Success ? st.success
                                                         : st.muted;
-            char text[96];
-            std::snprintf(text, sizeof(text), "%s   %.2f ms", Tr(f, keys[int(n->status)], names[int(n->status)]),
-                          n->milliseconds);
-            dl->AddText({a.x + st.padding * z, footer - 20 * z}, Color(color), text);
+            const char *statusText = Tr(f, keys[int(n->status)], names[int(n->status)]);
+            char timeText[48];
+            std::snprintf(timeText, sizeof(timeText), "%.2f ms", n->milliseconds);
+            const float footFont = ImGui::GetFontSize() * .86f;
+            const float bandH = footFont + 10.f * z;
+            const float bandTop = footer - bandH;
+            const float gripReserve = (!n->collapsed && !Locked(f, *n) && !f.options.readOnly) ? 18.f * z : st.padding * z;
+            dl->AddLine({a.x + st.padding * z, bandTop}, {b.x - st.padding * z, bandTop},
+                        Color(WithAlpha(st.border, .45f)));
+            const float textY = bandTop + (bandH - footFont) * .5f;
+            const auto timeSize = ImGui::GetFont()->CalcTextSizeA(footFont, FLT_MAX, 0, timeText);
+            const float timeX = b.x - gripReserve - timeSize.x;
+            const float leftX = a.x + st.padding * z;
+            if (timeX > leftX + 24.f * z) {
+                dl->PushClipRect({leftX, bandTop}, {timeX - 6.f * z, footer}, true);
+                dl->AddText(ImGui::GetFont(), footFont, {leftX, textY}, Color(color), statusText);
+                dl->PopClipRect();
+                dl->AddText(ImGui::GetFont(), footFont, {timeX, textY}, Color(st.muted), timeText);
+            } else {
+                dl->PushClipRect({leftX, bandTop}, {b.x - gripReserve, footer}, true);
+                dl->AddText(ImGui::GetFont(), footFont, {leftX, textY}, Color(color), statusText);
+                dl->PopClipRect();
+            }
         }
         if (n->status == Status::Running)
             dl->AddLine({a.x, footer - 2}, {a.x + (b.x - a.x) * std::clamp(n->progress, 0.f, 1.f), footer - 2},
