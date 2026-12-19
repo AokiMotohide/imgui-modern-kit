@@ -158,11 +158,6 @@ void SplitBatch(const TimelineProvider &p,std::span<const ClipView> clips,std::s
 void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, editor::Selection &selection,
               editor::EventBuffer &out, const Theme &theme, ImVec2 size) {
     ImGui::PushID(id);
-    EditingToolbar(p,s,selection,out);
-    if (p.toolbar.leading) {
-        p.toolbar.leading(p.user);
-        ImGui::SameLine();
-    }
     const float timelineWidth=size.x>0?size.x:ImGui::GetContentRegionAvail().x;
     constexpr editor::Command toolCommands[]={editor::Command::ToolSelect,editor::Command::ToolRazor,
         editor::Command::ToolRipple,editor::Command::ToolRoll,editor::Command::ToolSlip,editor::Command::ToolSlide,editor::Command::ToolHand};
@@ -175,91 +170,103 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
         if (!toolVisible(static_cast<int>(s.tool)))
             for (int i=0;i<7;++i) if (toolVisible(i)) {s.tool=static_cast<Tool>(i);break;}
     }
-    bool firstTool=true;
-    auto *toolDraw=ImGui::GetWindowDrawList();
-    const ImVec2 toolGroupStart=ImGui::GetCursorScreenPos();
-    ImVec2 toolGroupEnd=toolGroupStart;
-    // Tools share one tonal container (background channel) with a raised thumb on the active tool.
-    toolDraw->ChannelsSplit(2);
-    toolDraw->ChannelsSetCurrent(1);
-    ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(0,0,0,0));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize,0.f);
-    for (int i = 0; i < 7; ++i) {
-        if (!toolVisible(i)) continue;
-        if (!firstTool)
-            ImGui::SameLine();
-        firstTool=false;
-        if (s.icons) {
-            const IconId glyphs[]={IconId::SelectPointer,IconId::Razor,IconId::RippleEdit,IconId::RollingEdit,IconId::SlipEdit,IconId::SlideEdit,IconId::HandPan};
-            const auto &tips=s.labels.tooltips;
-            const bool active=static_cast<int>(s.tool)==i;
-            if (active) ImGui::PushStyleColor(ImGuiCol_Button,theme.colors.raised);
-            if (IconButton(tools[i],*s.icons,glyphs[i],tips[i])) s.tool=static_cast<Tool>(i);
-            if (active) {
-                const auto a=ImGui::GetItemRectMin(),b=ImGui::GetItemRectMax();
-                ImGui::GetWindowDrawList()->AddRect(a,b,ImGui::GetColorU32(::imkit::detail::WithAlpha(theme.colors.text,.12f)),ImGui::GetStyle().FrameRounding);
-                ImGui::PopStyleColor();
-            }
-        } else if (ImGui::Selectable(tools[i], static_cast<int>(s.tool) == i, 0, {56, 24}))
-            s.tool = static_cast<Tool>(i);
-        if (ImGui::IsItemHovered() || ImGui::IsItemFocused()) {
-            const auto binding=std::find_if(s.bindings.begin(),s.bindings.end(),[&](const auto &b){return b.command==toolCommands[i] && b.chord;});
-            if (binding==s.bindings.end()) ImGui::SetTooltip("%s",s.labels.tooltips[i]);
-            else {
-                const auto chord=binding->chord;
-                ImGui::SetTooltip("%s (%s%s%s%s%s)",s.labels.tooltips[i],
-                    chord & ImGuiMod_Ctrl ? "Ctrl+" : "",chord & ImGuiMod_Shift ? "Shift+" : "",
-                    chord & ImGuiMod_Alt ? "Alt+" : "",chord & ImGuiMod_Super ? "Super+" : "",
-                    ImGui::GetKeyName(static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_)));
-            }
-        }
-    }
-    toolGroupEnd=ImGui::GetItemRectMax();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
-    toolDraw->ChannelsSetCurrent(0);
-    if (!firstTool)
-        toolDraw->AddRectFilled({toolGroupStart.x-3,toolGroupStart.y-3},{toolGroupEnd.x+3,toolGroupEnd.y+3},
-                                ImGui::GetColorU32(::imkit::detail::WithAlpha(theme.colors.text,.07f)),ImGui::GetStyle().FrameRounding+3);
-    toolDraw->ChannelsMerge();
-    if (!firstTool) ImGui::SameLine();
-    imkit::Toggle(s.labels.snap, &s.snapping, {&theme});
-    ImGui::SameLine();
-    if (s.icons) {
-        const bool active=s.magnet;
-        if (active) ImGui::PushStyleColor(ImGuiCol_Button, ::imkit::detail::WithAlpha(theme.colors.accent,.28f));
-        if (IconButton("magnet", *s.icons, IconId::Magnet, s.labels.magnetTooltip)) s.magnet=!s.magnet;
-        if (active) ImGui::PopStyleColor();
-    } else imkit::Checkbox(s.labels.magnet, &s.magnet);
-    ImGui::SameLine();
-    if (ImGui::Button(s.labels.options)) ImGui::OpenPopup("snap-options");
-    if (ImGui::BeginPopup("snap-options")) {
-        imkit::Checkbox("Stereo waveforms",&s.waveformOptions.stereo);
-        imkit::SliderFloat("Waveform display gain",&s.waveformOptions.gain,.25f,4.f);
-        int follow=static_cast<int>(s.autoScroll);
-        if (imkit::Combo(s.labels.follow,&follow,s.labels.followModes.data(),static_cast<int>(s.labels.followModes.size())))
-            s.autoScroll=static_cast<editor::AutoScroll>(follow);
-        if(s.icons) {Icon(*s.icons,IconId::SnapToFrame,{16*ImGui::GetFontSize()/14});ImGui::SameLine();}
-        imkit::Checkbox(s.labels.frameGrid, &s.snapToFrame);
-        const auto &names=s.labels.snapKinds;
-        for (unsigned i=1;i<7;++i) {
-            constexpr IconId glyphs[]{IconId::SnapToFrame,IconId::Timecode,IconId::Marker,IconId::SnapToClipEdge,IconId::Keyframe,IconId::WorkRange,IconId::SnapToSelection};
-            if(s.icons) {Icon(*s.icons,glyphs[i],{16*ImGui::GetFontSize()/14});ImGui::SameLine();}
-            bool enabled=(s.snapKinds & (1u<<i))!=0;
-            if (imkit::Checkbox(names[i],&enabled)) s.snapKinds ^= 1u<<i;
-        }
-        ImGui::EndPopup();
-    }
-    if (p.toolbar.trailing) {
-        ImGui::SameLine();
-        p.toolbar.trailing(p.user);
-    }
-    ImGui::SameLine();
     bool fit=false;
     fit |= editor::CommandPressed(editor::Command::Fit,s.bindings,
         ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows));
-    ImGui::SameLine();
-    const bool fitSelected=s.icons ? IconButton("fit-selection",*s.icons,IconId::FitSelection,"Fit selection") : ImGui::SmallButton("Fit selection");
+    bool fitSelected=false;
+    if (s.options.showToolbar) {
+        EditingToolbar(p,s,selection,out);
+        if (p.toolbar.leading) {
+            p.toolbar.leading(p.user);
+            ImGui::SameLine();
+        }
+        bool firstTool=true;
+        auto *toolDraw=ImGui::GetWindowDrawList();
+        const ImVec2 toolGroupStart=ImGui::GetCursorScreenPos();
+        ImVec2 toolGroupEnd=toolGroupStart;
+        // Tools share one tonal container (background channel) with a raised thumb on the active tool.
+        toolDraw->ChannelsSplit(2);
+        toolDraw->ChannelsSetCurrent(1);
+        ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(0,0,0,0));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize,0.f);
+        for (int i = 0; i < 7; ++i) {
+            if (!toolVisible(i)) continue;
+            if (!firstTool)
+                ImGui::SameLine();
+            firstTool=false;
+            if (s.icons) {
+                const IconId glyphs[]={IconId::SelectPointer,IconId::Razor,IconId::RippleEdit,IconId::RollingEdit,IconId::SlipEdit,IconId::SlideEdit,IconId::HandPan};
+                const auto &tips=s.labels.tooltips;
+                const bool active=static_cast<int>(s.tool)==i;
+                if (active) ImGui::PushStyleColor(ImGuiCol_Button,theme.colors.raised);
+                if (IconButton(tools[i],*s.icons,glyphs[i],tips[i])) s.tool=static_cast<Tool>(i);
+                if (active) {
+                    const auto a=ImGui::GetItemRectMin(),b=ImGui::GetItemRectMax();
+                    ImGui::GetWindowDrawList()->AddRect(a,b,ImGui::GetColorU32(::imkit::detail::WithAlpha(theme.colors.text,.12f)),ImGui::GetStyle().FrameRounding);
+                    ImGui::PopStyleColor();
+                }
+            } else if (ImGui::Selectable(tools[i], static_cast<int>(s.tool) == i, 0, {56, 24}))
+                s.tool = static_cast<Tool>(i);
+            if (ImGui::IsItemHovered() || ImGui::IsItemFocused()) {
+                const auto binding=std::find_if(s.bindings.begin(),s.bindings.end(),[&](const auto &b){return b.command==toolCommands[i] && b.chord;});
+                if (binding==s.bindings.end()) ImGui::SetTooltip("%s",s.labels.tooltips[i]);
+                else {
+                    const auto chord=binding->chord;
+                    ImGui::SetTooltip("%s (%s%s%s%s%s)",s.labels.tooltips[i],
+                        chord & ImGuiMod_Ctrl ? "Ctrl+" : "",chord & ImGuiMod_Shift ? "Shift+" : "",
+                        chord & ImGuiMod_Alt ? "Alt+" : "",chord & ImGuiMod_Super ? "Super+" : "",
+                        ImGui::GetKeyName(static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_)));
+                }
+            }
+        }
+        toolGroupEnd=ImGui::GetItemRectMax();
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor();
+        toolDraw->ChannelsSetCurrent(0);
+        if (!firstTool)
+            toolDraw->AddRectFilled({toolGroupStart.x-3,toolGroupStart.y-3},{toolGroupEnd.x+3,toolGroupEnd.y+3},
+                                    ImGui::GetColorU32(::imkit::detail::WithAlpha(theme.colors.text,.07f)),ImGui::GetStyle().FrameRounding+3);
+        toolDraw->ChannelsMerge();
+        if (!firstTool) ImGui::SameLine();
+        imkit::Toggle(s.labels.snap, &s.snapping, {&theme});
+        ImGui::SameLine();
+        if (s.icons) {
+            const bool active=s.magnet;
+            if (active) ImGui::PushStyleColor(ImGuiCol_Button, ::imkit::detail::WithAlpha(theme.colors.accent,.28f));
+            if (IconButton("magnet", *s.icons, IconId::Magnet, s.labels.magnetTooltip)) s.magnet=!s.magnet;
+            if (active) ImGui::PopStyleColor();
+        } else imkit::Checkbox(s.labels.magnet, &s.magnet);
+        ImGui::SameLine();
+        if (ImGui::Button(s.labels.options)) ImGui::OpenPopup("snap-options");
+        if (ImGui::BeginPopup("snap-options")) {
+            if (s.options.showWaveformOptions) {
+                imkit::Checkbox(s.labels.stereoWaveforms,&s.waveformOptions.stereo);
+                imkit::SliderFloat(s.labels.waveformGain,&s.waveformOptions.gain,.25f,4.f);
+            }
+            int follow=static_cast<int>(s.autoScroll);
+            if (imkit::Combo(s.labels.follow,&follow,s.labels.followModes.data(),static_cast<int>(s.labels.followModes.size())))
+                s.autoScroll=static_cast<editor::AutoScroll>(follow);
+            if ((s.options.visibleSnapOptions & 1u) != 0) {
+                if(s.icons) {Icon(*s.icons,IconId::SnapToFrame,{16*ImGui::GetFontSize()/14});ImGui::SameLine();}
+                imkit::Checkbox(s.labels.frameGrid, &s.snapToFrame);
+            }
+            const auto &names=s.labels.snapKinds;
+            for (unsigned i=1;i<7;++i) {
+                if ((s.options.visibleSnapOptions & (1u<<i)) == 0) continue;
+                constexpr IconId glyphs[]{IconId::SnapToFrame,IconId::Timecode,IconId::Marker,IconId::SnapToClipEdge,IconId::Keyframe,IconId::WorkRange,IconId::SnapToSelection};
+                if(s.icons) {Icon(*s.icons,glyphs[i],{16*ImGui::GetFontSize()/14});ImGui::SameLine();}
+                bool enabled=(s.snapKinds & (1u<<i))!=0;
+                if (imkit::Checkbox(names[i],&enabled)) s.snapKinds ^= 1u<<i;
+            }
+            ImGui::EndPopup();
+        }
+        if (p.toolbar.trailing) {
+            ImGui::SameLine();
+            p.toolbar.trailing(p.user);
+        }
+        ImGui::SameLine();
+        fitSelected=s.icons ? IconButton("fit-selection",*s.icons,IconId::FitSelection,s.labels.fitSelection) : ImGui::SmallButton(s.labels.fitSelection);
+    }
     auto fitRange=p.contentRange;
     if (fitSelected && p.selected && selection.count) {
         const auto selected=p.selected(p.user,selection.storage.first(selection.count));
@@ -282,8 +289,11 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
             (timelineWidth-s.headerWidth)/s.canvas.scale.x,
             editor::Seconds(s.time.playhead),s.autoScroll);
     const auto &input=ImGui::GetIO();
-    const bool overTracks=ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && input.MousePos.x>=s.view.min.x+s.headerWidth &&
-        input.MousePos.x<s.view.max.x && input.MousePos.y>=s.view.min.y && input.MousePos.y<s.view.max.y;
+    const bool inTrackX=ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) &&
+        input.MousePos.x>=s.view.min.x+s.headerWidth && input.MousePos.x<s.view.max.x;
+    const float rulerBand=32.f+ImGui::GetStyle().ItemSpacing.y;
+    const bool overRuler=inTrackX && input.MousePos.y>=s.view.min.y-rulerBand && input.MousePos.y<s.view.min.y;
+    const bool overTracks=inTrackX && input.MousePos.y>=s.view.min.y && input.MousePos.y<s.view.max.y;
     const double minimumZoom=std::max(1e-6,s.options.minimumPixelsPerSecond);
     const double maximumZoom=std::max(minimumZoom,s.options.maximumPixelsPerSecond);
     s.canvas.scale.x=std::clamp(s.canvas.scale.x,minimumZoom,maximumZoom);
@@ -292,10 +302,11 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
         if (std::isfinite(target) && std::isfinite(s.canvas.scale.x) && s.canvas.scale.x>0)
             editor::ZoomAt(s.canvas,{anchor,0},{target/s.canvas.scale.x,1});
     };
+    const bool zoomModifier=input.KeyCtrl || (s.options.wheelZoomWithAlt && (input.KeyAlt || overRuler));
+    if ((overTracks || overRuler) && zoomModifier && !input.KeyShift && input.MouseWheel && !ImGui::IsAnyItemActive())
+        zoomAt(s.canvas.scale.x*std::pow(1.15,input.MouseWheel),input.MousePos.x-s.view.min.x-s.headerWidth);
     if(overTracks) {
         if(ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {s.canvas.origin.x-=input.MouseDelta.x/s.canvas.scale.x;}
-        if(input.KeyCtrl && input.MouseWheel && !ImGui::IsAnyItemActive())
-            zoomAt(s.canvas.scale.x*std::pow(1.15,input.MouseWheel),input.MousePos.x-s.view.min.x-s.headerWidth);
         s.canvas.origin.x-=input.MouseWheelH*32/s.canvas.scale.x;
     }
     if (s.options.showOverview && p.contentRange.last>p.contentRange.first) {
@@ -318,7 +329,7 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
             else if(s.overviewDrag>0) s.canvas.scale.x=std::clamp(width/std::max(.001,viewWidth+delta),1e-9,1e9);
             else s.canvas.origin.x+=delta;
         }
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Drag: navigate / Ctrl+wheel: zoom");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", s.labels.overviewTooltip);
         auto *d=ImGui::GetWindowDrawList();const auto lo=ImGui::GetItemRectMin(),hi=ImGui::GetItemRectMax();
         const float stripRound=(hi.y-lo.y)*.5f;
         d->AddRectFilled(lo,hi,ImGui::GetColorU32(::imkit::detail::WithAlpha(theme.colors.text,.07f)),stripRound);
@@ -432,7 +443,7 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
     // Track rows are indexed independently from time; no all-track query or clip scan.
     if(view.hovered && io.MouseWheel && io.KeyShift && !io.KeyCtrl)
         s.canvas.origin.x-=io.MouseWheel*64/s.canvas.scale.x;
-    if (view.hovered && io.MouseWheel && !io.KeyCtrl && !io.KeyShift)
+    if (view.hovered && io.MouseWheel && !io.KeyCtrl && !io.KeyShift && !(s.options.wheelZoomWithAlt && io.KeyAlt))
         s.verticalScroll = (std::max)(0., s.verticalScroll - io.MouseWheel * s.rowHeight);
     const double totalHeight = p.layout ? p.totalHeight : p.trackCount*s.rowHeight;
     if (totalHeight>0)
@@ -562,7 +573,6 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
             ImGui::EndPopup();
         }
         if (track.expanded) {
-        ImGui::SetCursorScreenPos({view.min.x + 4, y + 30});
         const auto &labels=s.trackLabels.buttons;
         const auto &tooltips=s.trackLabels.names;
         const bool values[] = {track.visible, track.mute,   track.solo,
@@ -570,10 +580,25 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
         const IconId controlIcons[]={track.visible ? IconId::Eye : IconId::EyeOff,
             track.mute ? IconId::Mute : IconId::Volume,IconId::Solo,
             track.locked ? IconId::Lock : IconId::Unlock,IconId::Record,IconId::Target,IconId::SourcePatch};
-        const float controlIconSize=20*ImGui::GetFontSize()/14;
+        const ImVec2 compactPad{4.f, 2.f};
+        const float controlsY = y + ImGui::GetFontSize() + 8.f;
+        const float maxBtnHeight = std::max(18.f, rowHeight - (controlsY - y) - 6.f);
+        const float controlIconSize = std::min(16.f * ImGui::GetFontSize() / 14.f,
+                                               std::max(12.f, maxBtnHeight - compactPad.y * 2.f));
+        const auto controlVisible=[&](int f) {
+            return (s.options.visibleTrackControls & (1u << static_cast<unsigned>(f))) != 0;
+        };
         float controlsWidth=12;
-        for (int f=0;f<7;++f) controlsWidth+=(s.icons && controlIcons[f]!=IconId::Count ? controlIconSize :
-            ImGui::CalcTextSize(labels[f]).x)+2*ImGui::GetStyle().FramePadding.x;
+        int visibleControlCount=0;
+        for (int f=0;f<7;++f) {
+            if (!controlVisible(f)) continue;
+            ++visibleControlCount;
+            controlsWidth+=(s.icons && controlIcons[f]!=IconId::Count ? controlIconSize :
+                ImGui::CalcTextSize(labels[f]).x)+2*compactPad.x+2;
+        }
+        if (visibleControlCount > 0) {
+        ImGui::SetCursorScreenPos({view.min.x + 6, controlsY});
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, compactPad);
         if (controlsWidth>s.headerWidth-8) {
             ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding,ImGui::GetFontSize()*.7f);
             const bool controlsClicked=ImGui::SmallButton(s.trackLabels.controls);
@@ -581,6 +606,7 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
             if (controlsClicked) ImGui::OpenPopup("track controls");
             if (ImGui::BeginPopup("track controls")) {
                 for (int f=0;f<7;++f) {
+                    if (!controlVisible(f)) continue;
                     ImGui::PushID(f);
                     if (s.icons) {
                         if (controlIcons[f]!=IconId::Count) Icon(*s.icons,controlIcons[f],{ImGui::GetFontSize()});
@@ -592,18 +618,25 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
                 }
                 ImGui::EndPopup();
             }
-        } else for (int f = 0; f < 7; ++f) {
-            if (f)
-                ImGui::SameLine(0, 2);
-            if (values[f]) ImGui::PushStyleColor(ImGuiCol_Button,::imkit::detail::WithAlpha(theme.colors.accent,.30f));
-            ImGui::PushID(f);
-            const bool pressed=s.icons && controlIcons[f]!=IconId::Count ?
-                IconButton("control",*s.icons,controlIcons[f],tooltips[f],{controlIconSize}) :
-                s.icons ? ImGui::Button(labels[f],{0,controlIconSize+2*ImGui::GetStyle().FramePadding.y}) : ImGui::SmallButton(labels[f]);
-            if (pressed) Toggle(out,track,p.revision,f,values[f]);
-            ImGui::PopID();
-            if (values[f]) ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s: %s",tooltips[f],values[f] ? s.trackLabels.on : s.trackLabels.off);
+        } else {
+            bool firstControl = true;
+            for (int f = 0; f < 7; ++f) {
+                if (!controlVisible(f)) continue;
+                if (!firstControl)
+                    ImGui::SameLine(0, 4);
+                firstControl = false;
+                if (values[f]) ImGui::PushStyleColor(ImGuiCol_Button,::imkit::detail::WithAlpha(theme.colors.accent,.30f));
+                ImGui::PushID(f);
+                const bool pressed=s.icons && controlIcons[f]!=IconId::Count ?
+                    IconButton("control",*s.icons,controlIcons[f],tooltips[f],{controlIconSize}) :
+                    s.icons ? ImGui::Button(labels[f],{0,controlIconSize+2*compactPad.y}) : ImGui::SmallButton(labels[f]);
+                if (pressed) Toggle(out,track,p.revision,f,values[f]);
+                ImGui::PopID();
+                if (values[f]) ImGui::PopStyleColor();
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s: %s",tooltips[f],values[f] ? s.trackLabels.on : s.trackLabels.off);
+            }
+        }
+        ImGui::PopStyleVar();
         }
         }
         ImGui::PopID();
@@ -1632,7 +1665,7 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
         if(button("-##bottom-zoom",IconId::ZoomOut,s.labels.zoomOut)) zoomAt(s.canvas.scale.x/1.25,(view.max.x-view.min.x-s.headerWidth)*.5);
         ImGui::SameLine();ImGui::SetNextItemWidth(sliderWidth);
         float normalized=maximumZoom>minimumZoom ? static_cast<float>(std::log(s.canvas.scale.x/minimumZoom)/std::log(maximumZoom/minimumZoom)) : 0;
-        if(imkit::SliderFloat("##timeline-zoom",&normalized,0,1,"",ImGuiSliderFlags_AlwaysClamp))
+        if(ImGui::SliderFloat("##timeline-zoom",&normalized,0.f,1.f,"",ImGuiSliderFlags_AlwaysClamp|ImGuiSliderFlags_NoInput))
             zoomAt(minimumZoom*std::pow(maximumZoom/minimumZoom,normalized),(view.max.x-view.min.x-s.headerWidth)*.5);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s: %.0f px/s",s.labels.zoom,s.canvas.scale.x);
         ImGui::SameLine();

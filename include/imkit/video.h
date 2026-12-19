@@ -5,6 +5,9 @@ using editor::StableId;
 using editor::Tick;
 enum class TrackKind { Video, Audio, Caption, Effect, Adjustment, Group };
 enum class TrackControl { Visible, Mute, Solo, Locked, Record, Target, Source, Expanded, Height };
+constexpr std::uint32_t TrackControlBit(TrackControl control) {
+    return 1u << static_cast<unsigned>(control);
+}
 enum class Tool { Select, Razor, Ripple, Roll, Slip, Slide, Hand };
 constexpr std::uint32_t TimelineToolBit(Tool tool) {
     return 1u << static_cast<unsigned>(tool);
@@ -14,11 +17,16 @@ constexpr std::uint32_t TimelineToolBit(Tool tool) {
 enum class ClipBody { Fill, Filmstrip };
 struct TimelineOptions {
     std::uint32_t visibleTools = 0x7fu;
+    std::uint32_t visibleTrackControls = 0x7fu;
     ClipBody clipBody = ClipBody::Fill;
     double minimumPixelsPerSecond = 8.0;
     double maximumPixelsPerSecond = 640.0;
+    bool showToolbar = true;
     bool showOverview = true;
     bool showBottomZoom = true;
+    bool showWaveformOptions = true;
+    std::uint32_t visibleSnapOptions = 0x7fu;
+    bool wheelZoomWithAlt = false;
 };
 struct AudioBucket;
 enum class PlacementMode { Insert, Overwrite, Append };
@@ -233,7 +241,9 @@ struct TimelineLabels {
     const char *options="Timeline options", *follow="Follow playhead", *frameGrid="Frame grid";
     std::array<const char *,3> followModes{"Off","Smooth","Page"};
     std::array<const char *,7> snapKinds{"Frame","Playhead","Marker","Clip edge","Keyframe","In/out","Selection edge"};
-    const char *fit="Fit", *fitTooltip="Fit timeline";
+    const char *fit="Fit", *fitTooltip="Fit timeline", *fitSelection="Fit selection";
+    const char *overviewTooltip="Drag: navigate / Ctrl+wheel: zoom";
+    const char *stereoWaveforms="Stereo waveforms", *waveformGain="Waveform display gain";
     const char *unlink="Unlink clip",*ungroup="Remove from group";
     const char *linkSelection="Link selected clips",*groupSelection="Group selected clips";
     TransitionLabels transitions;
