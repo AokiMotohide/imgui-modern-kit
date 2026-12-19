@@ -279,7 +279,7 @@ struct ControlSizeScope {
     }
 };
 } // namespace
-float ActionButtonMinimumWidth() { return ImGui::GetFontSize() * 4.f; }
+float ActionButtonMinimumWidth() { return ImGui::GetFontSize() * 3.f; }
 float ActionButtonWidth(const char *label) {
     const auto visible = VisibleLabel(label);
     const float text = ImGui::CalcTextSize(visible.data(), visible.data() + visible.size()).x;
@@ -484,7 +484,7 @@ bool IconActionButton(const char *id, const IconAtlas &atlas, IconId icon,
     const auto visibleLabel=VisibleLabel(label);
     const auto labelSize=ImGui::CalcTextSize(visibleLabel.data(),visibleLabel.data()+visibleLabel.size());
     const float gap=visibleLabel.empty()?0.f:style.ItemInnerSpacing.x;
-    const float height=std::max(iconSize,labelSize.y)+2*style.FramePadding.y;
+    const float height=std::max(ImGui::GetFrameHeight(),std::max(iconSize,labelSize.y)+2*style.FramePadding.y);
     // An icon alone is a square; with a label the width follows the label like ActionButton.
     const ImVec2 extent{visibleLabel.empty()?height:std::max(iconSize+gap+labelSize.x+2*style.FramePadding.x,ActionButtonMinimumWidth()),
                         height};
@@ -618,6 +618,7 @@ bool Segmented(const char *id, int *selected, std::span<const char *const> label
     bool changed = false;
     if (labels.empty())
         return false;
+    ControlSizeScope sizeScope(options.size);
     const auto &style = ImGui::GetStyle();
     const float inset = detail::CurrentParts().segmentedInset, height = ImGui::GetFrameHeight();
     const int count = static_cast<int>(labels.size());
@@ -636,11 +637,12 @@ bool Segmented(const char *id, int *selected, std::span<const char *const> label
     const ImVec2 after = ImGui::GetCursorScreenPos();
     auto *draw = ImGui::GetWindowDrawList();
     const float rounding = style.FrameRounding;
+    const float thumbRounding = std::max(0.f, rounding - inset);
     const ImVec2 trackMax{origin.x + total + inset * 2, origin.y + height};
     detail::AddSmoothRectFilled(draw, origin, trackMax, ImGui::GetColorU32(detail::WithAlpha(style.Colors[ImGuiCol_Text], .08f)),
-                                rounding + 2.f);
+                                rounding);
     if (detail::IsOutlined(style))
-        detail::AddSmoothRect(draw, origin, trackMax, ImGui::GetColorU32(ImGuiCol_Border), rounding + 2.f, style.FrameBorderSize);
+        detail::AddSmoothRect(draw, origin, trackMax, ImGui::GetColorU32(ImGuiCol_Border), rounding, style.FrameBorderSize);
     // The raised thumb glides between segments (fractional index while animating).
     float index = static_cast<float>(std::clamp(*selected, 0, shown - 1));
     if (options.animation) {
@@ -661,7 +663,7 @@ bool Segmented(const char *id, int *selected, std::span<const char *const> label
     const ImVec4 onThumb = options.theme ? options.theme->colors.onAccent : detail::InkOn(thumb);
     const SurfaceStyle surfaceStyle = options.theme ? options.theme->surfaceStyle : detail::CurrentSurfaceStyle();
     const bool isDark = options.theme ? (options.theme->scheme == ColorScheme::Dark) : detail::CurrentIsDark();
-    detail::DrawSurfaceRect(draw, thumbMin, thumbMax, thumb, rounding, surfaceStyle, isDark, true);
+    detail::DrawSurfaceRect(draw, thumbMin, thumbMax, thumb, thumbRounding, surfaceStyle, isDark, true);
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered, detail::WithAlpha(style.Colors[ImGuiCol_Text], .06f));
     ImGui::PushStyleColor(ImGuiCol_HeaderActive, detail::WithAlpha(style.Colors[ImGuiCol_Text], .10f));
@@ -814,14 +816,15 @@ bool CompactIconActionButton(const char *id, const IconAtlas &atlas, IconId icon
     const ImVec2 textSize = ImGui::CalcTextSize(label);
     const float width = size.x > 0.f ? size.x : iconSize + textSize.x +
         style.ItemInnerSpacing.x + style.FramePadding.x * 2.f;
-    const float height = size.y > 0.f ? size.y : std::max(iconSize, textSize.y) +
-        style.FramePadding.y * 2.f;
+    const float height = size.y > 0.f ? size.y
+        : std::max(ImGui::GetFrameHeight(), std::max(iconSize, textSize.y) + style.FramePadding.y * 2.f);
     const bool pressedByWidget = ImGui::InvisibleButton(id, ImVec2(width, height));
     const ImVec2 min = ImGui::GetItemRectMin();
     const ImVec2 max = ImGui::GetItemRectMax();
-    const bool hovered = ImGui::IsItemHovered();
-    const bool active = ImGui::IsItemActive();
-    const bool focused = ImGui::IsItemFocused();
+    const bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    const bool hovered = !disabled && ImGui::IsItemHovered();
+    const bool active = !disabled && ImGui::IsItemActive();
+    const bool focused = !disabled && ImGui::IsItemFocused();
     if (focused)
         ImGui::SetNavCursorVisible(true);
     auto *draw = ImGui::GetWindowDrawList();
@@ -833,30 +836,40 @@ bool CompactIconActionButton(const char *id, const IconAtlas &atlas, IconId icon
     ImVec4 iconColor = accent;
     ImVec4 textColor = style.Colors[ImGuiCol_Text];
     if (flatModern) {
-        if (selected) {
+        if (disabled) {
+            const ImVec4 restFill = t ? t->semantic.control.disabled : detail::WithAlpha(style.Colors[ImGuiCol_Button], .5f);
+            detail::AddSmoothRectFilled(draw, min, max, ImGui::GetColorU32(restFill), style.FrameRounding);
+            const ImVec4 borderCol = t ? t->semantic.border : style.Colors[ImGuiCol_Border];
+            const float bw = std::max(1.f, style.FrameBorderSize);
+            if (t && t->stroke.dashedDisabled)
+                detail::DrawDashedRect(draw, min, max, style.FrameRounding, ImGui::GetColorU32(borderCol), bw,
+                                       std::max(3.f, bw * 2.5f));
+            else
+                detail::AddSmoothRect(draw, min, max, ImGui::GetColorU32(borderCol), style.FrameRounding, bw);
+            const ImVec4 muted = t ? t->semantic.textDisabled : style.Colors[ImGuiCol_TextDisabled];
+            iconColor = muted;
+            textColor = muted;
+        } else if (selected) {
             const ImVec4 base = t ? t->semantic.surface : style.Colors[ImGuiCol_Button];
             const ImVec4 fill = Mix(base, accent, isDark ? .24f : .16f);
             detail::AddSmoothRectFilled(draw, min, max, ImGui::GetColorU32(fill), style.FrameRounding);
             detail::AddSmoothRect(draw, min, max, ImGui::GetColorU32(detail::WithAlpha(accent, .80f)),
                                   style.FrameRounding, 1.25f);
         } else {
-            if (active) {
-                detail::AddSmoothRectFilled(draw, min, max,
-                                            ImGui::GetColorU32(detail::WithAlpha(style.Colors[ImGuiCol_Text], .13f)),
-                                            style.FrameRounding);
-            } else if (hovered) {
-                detail::AddSmoothRectFilled(draw, min, max,
-                                            ImGui::GetColorU32(detail::WithAlpha(style.Colors[ImGuiCol_Text], .07f)),
-                                            style.FrameRounding);
-            }
-            if (hovered || active) {
-                detail::AddSmoothRect(draw, min, max,
-                                      ImGui::GetColorU32(detail::WithAlpha(style.Colors[ImGuiCol_Text], .14f)),
-                                      style.FrameRounding, 1.f);
-            }
+            const ImVec4 base = t ? t->semantic.control.rest : style.Colors[ImGuiCol_Button];
+            const ImVec4 hoverFill = t ? t->semantic.control.hover : Mix(base, style.Colors[ImGuiCol_Text], .08f);
+            const ImVec4 activeFill = t ? t->semantic.control.pressed : Mix(base, style.Colors[ImGuiCol_Text], .14f);
+            const ImVec4 fill = active ? activeFill : (hovered ? hoverFill : base);
+            detail::AddSmoothRectFilled(draw, min, max, ImGui::GetColorU32(fill), style.FrameRounding);
+            const float borderW = std::max(1.f, style.FrameBorderSize);
+            const ImVec4 borderBase = t ? t->semantic.border : style.Colors[ImGuiCol_Border];
+            const ImVec4 borderCol = (hovered || active)
+                ? Mix(borderBase, accent, .35f)
+                : borderBase;
+            detail::AddSmoothRect(draw, min, max, ImGui::GetColorU32(borderCol), style.FrameRounding, borderW);
             const ImVec4 secondary = t ? t->semantic.textSecondary : style.Colors[ImGuiCol_TextDisabled];
             iconColor = (hovered || active) ? style.Colors[ImGuiCol_Text] : secondary;
-            textColor = (hovered || active) ? style.Colors[ImGuiCol_Text] : secondary;
+            textColor = style.Colors[ImGuiCol_Text];
         }
     } else {
         const ImVec4 base = style.Colors[ImGuiCol_Button];

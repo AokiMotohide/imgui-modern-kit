@@ -209,7 +209,7 @@ float DefaultVar(const PartContext &c, Part part, PartVar var) {
     switch (var) {
     case PartVar::Height:
         switch (part) {
-        case Part::SmallButton: return font;
+        case Part::SmallButton: return std::max(font + 4.f * s, std::round(frame * .80f));
         case Part::Checkbox:
         case Part::Radio: return std::round(font * parts.checkHeightScale);
         case Part::Toggle: return std::round(font * parts.toggleHeightScale);
@@ -229,7 +229,9 @@ float DefaultVar(const PartContext &c, Part part, PartVar var) {
     case PartVar::BorderWidth: return read(map.borderVar, 0);
     case PartVar::Radius: return read(map.roundingVar, 0);
     case PartVar::PaddingX: return read(map.paddingVar, 0);
-    case PartVar::PaddingY: return part == Part::SmallButton ? 0.f : read(map.paddingVar, 1);
+    case PartVar::PaddingY:
+        return part == Part::SmallButton ? std::max(2.f * s, std::round(read(map.paddingVar, 1) * .4f))
+                                         : read(map.paddingVar, 1);
     case PartVar::FontSize: return font;
     case PartVar::PressDepth:
         return (modern && c.theme.surfaceStyle == SurfaceStyle::Tactile && IsButtonLike(part)) ? std::round(1.f * s) : 0.f;
