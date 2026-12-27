@@ -87,6 +87,53 @@ void TestLayerPrecedence() {
     Check(!imkit::IsStyleRegistered("card-action"), "UnregisterStyle removes style");
 }
 
+void TestSmoothRectBorderGeometry() {
+    const ImVec2 minimum{10.f, 10.f};
+    const ImVec2 maximum{90.f, 40.f};
+
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({0, 0});
+    ImGui::SetNextWindowSize({200, 120});
+    ImGui::Begin("SmoothRectGeometry", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoMove);
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+
+    const auto CheckFringe = [&](float radius, float thickness, const char *text) {
+        const int first = draw->VtxBuffer.Size;
+        imkit::DrawSmoothRectBorder(draw, minimum, maximum, IM_COL32(255, 255, 255, 255), radius, thickness);
+        bool within = draw->VtxBuffer.Size > first;
+        for (int i = first; i < draw->VtxBuffer.Size; ++i) {
+            const ImVec2 p = draw->VtxBuffer[i].pos;
+            // AA stroke vertices can reach at most one pixel beyond the rectangle on every side.
+            if (p.x < minimum.x - 1.01f || p.x > maximum.x + 1.01f || p.y < minimum.y - 1.01f ||
+                p.y > maximum.y + 1.01f)
+                within = false;
+        }
+        Check(within, text);
+    };
+    CheckFringe(8.f, 1.f, "Smooth rect border stays within the AA fringe (1 px)");
+    CheckFringe(8.f, 1.5f, "Smooth rect border stays within the AA fringe (1.5 px)");
+    CheckFringe(8.f, 2.f, "Smooth rect border stays within the AA fringe (2 px)");
+
+    // The square fallback relies on the closing segment for its left edge; all four sides must stroke.
+    const int first = draw->VtxBuffer.Size;
+    imkit::DrawSmoothRectBorder(draw, minimum, maximum, IM_COL32(255, 255, 255, 255), 0.f, 1.f);
+    bool left = false, right = false, top = false, bottom = false;
+    for (int i = first; i < draw->VtxBuffer.Size; ++i) {
+        const ImVec2 p = draw->VtxBuffer[i].pos;
+        left |= p.x < minimum.x;
+        right |= p.x > maximum.x;
+        top |= p.y < minimum.y;
+        bottom |= p.y > maximum.y;
+    }
+    Check(draw->VtxBuffer.Size > first && left && right && top && bottom,
+          "Square smooth rect border strokes all four edges");
+
+    ImGui::End();
+    ImGui::EndFrame();
+}
+
 void TestWidgetsAndPrimitivesSmoke() {
     auto DrawPass = [](imkit::ThemePreset preset) {
         const auto theme = imkit::MakeTheme(preset);
@@ -166,6 +213,7 @@ int main() {
 
     TestParsingAndNames();
     TestLayerPrecedence();
+    TestSmoothRectBorderGeometry();
     TestWidgetsAndPrimitivesSmoke();
 
     ImGui::DestroyContext(context);

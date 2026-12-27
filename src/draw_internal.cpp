@@ -169,15 +169,17 @@ void PathSmoothRect(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius) {
         return;
     }
     const float c = k * (.62f / 1.28f); // Control handle length: 0.62 r for the full reach.
-    draw->PathLineTo({a.x + k, a.y});
+    // Mirror ImDrawList::PathRect: emit an open chain whose closing segment is the left straight
+    // edge. Returning to the first point instead (as an explicit final curve) makes PathStroke's
+    // closing segment zero-length, which doubles the stroke normal at the seam on the top edge.
+    draw->PathLineTo({a.x, a.y + k});
+    draw->PathBezierCubicCurveTo({a.x, a.y + k - c}, {a.x + k - c, a.y}, {a.x + k, a.y});
     draw->PathLineTo({b.x - k, a.y});
     draw->PathBezierCubicCurveTo({b.x - k + c, a.y}, {b.x, a.y + k - c}, {b.x, a.y + k});
     draw->PathLineTo({b.x, b.y - k});
     draw->PathBezierCubicCurveTo({b.x, b.y - k + c}, {b.x - k + c, b.y}, {b.x - k, b.y});
     draw->PathLineTo({a.x + k, b.y});
     draw->PathBezierCubicCurveTo({a.x + k - c, b.y}, {a.x, b.y - k + c}, {a.x, b.y - k});
-    draw->PathLineTo({a.x, a.y + k});
-    draw->PathBezierCubicCurveTo({a.x, a.y + k - c}, {a.x + k - c, a.y}, {a.x + k, a.y});
 }
 
 void AddSmoothRectFilled(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float radius) {
