@@ -351,6 +351,7 @@ bool ColorEditImpl(const char *label, float *col, bool hasAlpha, ImGuiColorEditF
         return hasAlpha ? ImGui::ColorEdit4(label, col, flags) : ImGui::ColorEdit3(label, col, flags);
     }
 
+    hasAlpha = hasAlpha && !(flags & ImGuiColorEditFlags_NoAlpha);
     const ResolvedPartStyle r = ResolvePartStyle(Part::ColorEdit, style);
     ImGuiWindow *window = ImGui::GetCurrentWindow();
     if (window->SkipItems)

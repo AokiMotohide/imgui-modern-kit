@@ -5,6 +5,7 @@
 #include "component_internal.h"
 #include "draw_internal.h"
 #include "part_style_internal.h"
+#include "widgets_internal.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -249,7 +250,7 @@ struct ControlSizeScope {
         const float targetFont = size == ControlSize::Sm ? std::max(10.f, std::round(baseFont * .88f))
                                                          : baseFont;
         if (targetFont != baseFont) {
-            ImGui::PushFont(ImGui::GetFont(), targetFont);
+            detail::PushFontPixels(ImGui::GetFont(), targetFont);
             pushedFont = true;
         }
         const float targetH = TargetControlHeight(size);
@@ -607,9 +608,9 @@ bool Segmented(const char *id, int *selected, std::span<const char *const> label
     const int shown = std::min(count, 32);
     ImGui::PushID(id);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
-    // Submit the whole control first so a preceding SameLine() applies to it, not to the first segment.
+    // One group, so SameLine() before and after it sees the whole control rather than the inset segments.
+    ImGui::BeginGroup();
     ImGui::Dummy({total + inset * 2, height});
-    const ImVec2 after = ImGui::GetCursorScreenPos();
     auto *draw = ImGui::GetWindowDrawList();
     const float rounding = style.FrameRounding;
     const float thumbRounding = std::max(0.f, rounding - inset);
@@ -659,7 +660,7 @@ bool Segmented(const char *id, int *selected, std::span<const char *const> label
     }
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(3);
-    ImGui::SetCursorScreenPos(after);
+    ImGui::EndGroup();
     ImGui::PopID();
     return changed;
 }
@@ -958,7 +959,7 @@ bool SliderFloatWithInput(const char *label, float *value, float minimum, float 
     };
     ImGui::SetNextItemWidth(stacked ? total : std::max(40.f, total - inputWidth - gap));
     float v = *value;
-    bool edited = imkit::SliderFloat("##slider", &v, minimum, maximum, format, ImGuiSliderFlags_AlwaysClamp);
+    bool edited = detail::SliderFloatWithoutValue("##slider", &v, minimum, maximum, format, ImGuiSliderFlags_AlwaysClamp);
     if (edited) *value = normalize(v);
     track(edited);
     if (!stacked) ImGui::SameLine(0.f, gap);

@@ -17,6 +17,7 @@ struct SectionCardState {
     ImVec2 start{};
     float width = 0.f;
     float padY = 0.f;
+    float contentRight = 0.f, workRight = 0.f; // The window's right limits while the card narrows them.
     const Theme *theme = nullptr;
     ImDrawListSplitter splitter{};
 };
@@ -61,6 +62,19 @@ SectionCardState &OpenCard(ImDrawList *draw, ImVec2 start, float width, float pa
     state.splitter.Split(draw, 2);
     state.splitter.SetCurrentChannel(draw, 1);
     return state;
+}
+// Between the two calls, "the available width" ends at the card's right padding, so full-width widgets stay inside.
+void NarrowContent(SectionCardState &state, float right) {
+    ImGuiWindow *window = ImGui::GetCurrentWindow();
+    state.contentRight = window->ContentRegionRect.Max.x;
+    state.workRight = window->WorkRect.Max.x;
+    window->ContentRegionRect.Max.x = std::min(window->ContentRegionRect.Max.x, right);
+    window->WorkRect.Max.x = std::min(window->WorkRect.Max.x, right);
+}
+void RestoreContent(const SectionCardState &state) {
+    ImGuiWindow *window = ImGui::GetCurrentWindow();
+    window->ContentRegionRect.Max.x = state.contentRight;
+    window->WorkRect.Max.x = state.workRight;
 }
 void CloseCard() {
     auto &cards = Cards();
@@ -165,8 +179,9 @@ ResolvedTextSpec ResolveTextSpec(TextRole role, bool muted, ComponentOptions opt
 }
 // One line of text that never leaves `room`: shortened with "..." and explained in full by a tooltip.
 void LineText(std::string_view text, float room, const ResolvedTextSpec &spec) {
-    ImGui::PushFont(spec.font, spec.size);
+    detail::PushFontPixels(spec.font, spec.size);
     ImGui::PushStyleColor(ImGuiCol_Text, spec.color);
+    ImGui::PushTextWrapPos(-1.f); // A card wraps its text; this line is shortened instead.
     const float width = ImGui::CalcTextSize(text.data(), text.data() + text.size()).x;
     if (width <= room) {
         ImGui::TextUnformatted(text.data(), text.data() + text.size());
@@ -177,6 +192,7 @@ void LineText(std::string_view text, float room, const ResolvedTextSpec &spec) {
         detail::AddTextEllipsis(ImGui::GetWindowDrawList(), ImGui::GetFont(), ImGui::GetFontSize(), {at.x, at.y + baseline},
                                 ImGui::GetColorU32(ImGuiCol_Text), text, std::max(1.f, room));
     }
+    ImGui::PopTextWrapPos();
     ImGui::PopStyleColor();
     ImGui::PopFont();
     if (width > room && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
@@ -331,7 +347,7 @@ bool BeginSectionCard(const char *id, const char *title, const char *description
     const float padX = style.WindowPadding.x;
     const float padY = style.WindowPadding.y;
 
-    OpenCard(window->DrawList, start, width, padY, options.theme);
+    NarrowContent(OpenCard(window->DrawList, start, width, padY, options.theme), start.x + width - padX);
     ImGui::SetCursorScreenPos({start.x + padX, start.y + padY});
     ImGui::BeginGroup();
     const float innerW = std::max(1.f, width - padX * 2.f);
@@ -356,6 +372,7 @@ void EndSectionCard() {
     IM_ASSERT(!open.empty() && "EndSectionCard() without BeginSectionCard()");
     if (!open.empty()) {
         SectionCardState &state = *open.back();
+        RestoreContent(state);
         FinishCard(ImGui::GetWindowDrawList(), state, ImGui::GetItemRectMax().y + state.padY, ResolveCardLook(state.theme));
         CloseCard();
     }
@@ -401,21 +418,21 @@ int ActionButtonRow(const char *id, std::span<const ActionRowItem> items, Compon
 
 void TextTitle(const char *text, ComponentOptions options) {
     const auto spec = ResolveTextSpec(TextRole::Title, false, options);
-    ImGui::PushFont(spec.font, spec.size);
+    detail::PushFontPixels(spec.font, spec.size);
     ImGui::TextWrapped("%s", text ? text : "");
     ImGui::PopFont();
 }
 
 void TextHeading(const char *text, ComponentOptions options) {
     const auto spec = ResolveTextSpec(TextRole::Heading, false, options);
-    ImGui::PushFont(spec.font, spec.size);
+    detail::PushFontPixels(spec.font, spec.size);
     ImGui::TextWrapped("%s", text ? text : "");
     ImGui::PopFont();
 }
 
 void TextLabel(const char *text, ComponentOptions options) {
     const auto spec = ResolveTextSpec(TextRole::Body, true, options);
-    ImGui::PushFont(spec.font, spec.size);
+    detail::PushFontPixels(spec.font, spec.size);
     ImGui::PushStyleColor(ImGuiCol_Text, spec.color);
     ImGui::TextUnformatted(text ? text : "");
     ImGui::PopStyleColor();
@@ -424,7 +441,7 @@ void TextLabel(const char *text, ComponentOptions options) {
 
 void TextCaption(const char *text, ComponentOptions options) {
     const auto spec = ResolveTextSpec(TextRole::Caption, true, options);
-    ImGui::PushFont(spec.font, spec.size);
+    detail::PushFontPixels(spec.font, spec.size);
     ImGui::PushStyleColor(ImGuiCol_Text, spec.color);
     ImGui::TextWrapped("%s", text ? text : "");
     ImGui::PopStyleColor();
@@ -455,7 +472,8 @@ bool SettingToggleRow(const char *label, bool *value, const char *hint, Componen
     const float startX = ImGui::GetCursorPosX();
     const float toggleScale = detail::CurrentParts().toggleHeightScale;
     const float toggleH = ImGui::GetFontSize() * toggleScale;
-    const float toggleW = std::min(toggleH, toggleH * .6f * 1.8f) + ImGui::GetStyle().FramePadding.x;
+    const float toggleW = toggleH; // The switch is laid out in a square of its height.
+    const float startY = ImGui::GetCursorPosY();
     const std::string_view visible = VisibleText(label);
 
     const bool shareLine = avail > toggleW + 24.f;
@@ -463,7 +481,7 @@ bool SettingToggleRow(const char *label, bool *value, const char *hint, Componen
     LineText(visible, shareLine ? avail - toggleW - ImGui::GetStyle().ItemSpacing.x : avail, CurrentText());
     if (shareLine) {
         ImGui::SameLine();
-        ImGui::SetCursorPosX(startX + avail - toggleW);
+        ImGui::SetCursorPos({startX + avail - toggleW, startY + (ImGui::GetFrameHeight() - toggleH) * .5f});
     }
     const bool changed = Toggle("##toggle", value, options);
     if (hint && *hint)
@@ -504,7 +522,7 @@ bool LabeledDragFloat(const char *label, float *value, float speed, float minimu
     const auto numSpec = ResolveTextSpec(TextRole::Numeric, false, options);
     const bool pushNum = numSpec.font != nullptr && numSpec.font != ImGui::GetFont();
     if (pushNum)
-        ImGui::PushFont(numSpec.font, numSpec.size);
+        detail::PushFontPixels(numSpec.font, numSpec.size);
     ImGui::SetNextItemWidth(-1.f);
     const bool changed = DragFloat("##drag", value, speed, minimum, maximum, format ? format : "%.3f");
     if (pushNum)
@@ -656,6 +674,7 @@ bool BeginCollapsibleSectionCard(const char *id, const char *title, bool *open, 
     ImGui::BeginGroup();
     ImGui::PushTextWrapPos(start.x + width - padX - ImGui::GetWindowPos().x + ImGui::GetScrollX());
     ImGui::PushItemWidth(innerW);
+    NarrowContent(state, start.x + width - padX);
     return true;
 }
 
@@ -681,7 +700,8 @@ void AlertBanner(const char *id, const char *message, StatusKind kind, const cha
     const float padX = std::max(10.f, style.FramePadding.x);
     const float padY = std::max(7.f, style.FramePadding.y);
     const float barW = 3.f;
-    const float textLeft = start.x + barW + padX;
+    const float barX = start.x + std::max(6.f, style.FramePadding.x * .5f);
+    const float textLeft = barX + barW + padX * .75f;
     const float textRight = start.x + width - padX;
 
     ImDrawList *draw = window->DrawList;
@@ -696,7 +716,7 @@ void AlertBanner(const char *id, const char *message, StatusKind kind, const cha
     const ImVec4 textCol = detail::ReadableOn(tone, bg, style.Colors[ImGuiCol_Text]);
     if (title && *title) {
         const auto headSpec = ResolveTextSpec(TextRole::Body, true, options);
-        ImGui::PushFont(headSpec.font, headSpec.size);
+        detail::PushFontPixels(headSpec.font, headSpec.size);
         ImGui::PushStyleColor(ImGuiCol_Text, textCol);
         ImGui::TextWrapped("%s", title);
         ImGui::PopStyleColor();
@@ -718,7 +738,7 @@ void AlertBanner(const char *id, const char *message, StatusKind kind, const cha
     state.splitter.SetCurrentChannel(draw, 0);
     detail::AddSmoothRectFilled(draw, start, end, ImGui::GetColorU32(bg), radius);
     detail::AddSmoothRect(draw, start, end, ImGui::GetColorU32(detail::WithAlpha(tone, .32f)), radius, 1.f);
-    draw->AddRectFilled({start.x + 2.f, start.y + 4.f}, {start.x + 2.f + barW, end.y - 4.f},
+    draw->AddRectFilled({barX, start.y + padY}, {barX + barW, end.y - padY},
                         ImGui::GetColorU32(tone), 1.5f);
     state.splitter.Merge(draw);
     CloseCard();

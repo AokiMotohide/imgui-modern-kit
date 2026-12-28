@@ -82,6 +82,9 @@ void DrawLayeredShadow(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum, float r
 void DrawSurfaceRect(ImDrawList* draw, ImVec2 a, ImVec2 b, ImVec4 fill, float radius, SurfaceStyle style, bool isDark,
                      bool elevated = false);
 void DrawFocusGlow(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius, float amount, ImVec4 accent, float width);
+// PushFont() with the size as it appears on screen. ImGui::PushFont() takes the size before the UI and DPI scale, so passing
+// it a value derived from GetFontSize() would apply the scale twice. Pair with ImGui::PopFont().
+void PushFontPixels(ImFont* font, float pixels);
 // How much of `text` fits in `room` on one line. When it does not all fit, room is kept for "..." and `ellipsis` is set.
 // Measures in one pass and never splits a UTF-8 sequence.
 struct FittedText { std::string_view text; float width = 0; bool ellipsis = false; };

@@ -228,7 +228,35 @@ void PlayGlow(Motion& m) {
     m.rec.Check("remote session started",glow.simulate,glow.phase);
     m.Hold(760);
 }
+void PlayForms(Motion& m) {
+    auto& s=m.h.s;
+    auto& forms=s.forms;
+    // A probe covers the whole segmented control; aim at one of its equal parts.
+    const auto segment=[&](const char* probe,float part,const char* action) {
+        const auto b=m.At(probe);m.ClickAt({b.min.x+(b.max.x-b.min.x)*part,b.Center().y},action);
+    };
+    m.Hold(40);
+    m.Click("forms-source-1");
+    m.rec.Check("source chosen",forms.source==1,forms.source);
+    m.Slide("forms-blend",.25f,.55f,"Edge blend",48);
+    m.rec.Check("blend changed",forms.blend>.36f,forms.blend);
+    segment("forms-surface",.75f,"Tactile surfaces");m.Hold(50);
+    m.rec.Check("tactile",s.theme.surfaceStyle==imkit::SurfaceStyle::Tactile);
+    segment("forms-slider",.75f,"Fill sliders");m.Hold(50);
+    m.rec.Check("fill sliders",s.theme.sliderLook==imkit::SliderLook::Fill);
+    segment("forms-surface",.25f,"Flat surfaces");m.Hold(40);
+    segment("forms-slider",.25f,"Track sliders");m.Hold(30);
+    m.Click("forms-source-2");m.Hold(40);
+    m.rec.Check("source paused",forms.source==2,forms.source);
+    const auto details=m.At("forms-details");
+    m.ClickAt({details.min.x+60,details.min.y+22},"Open Details");m.Hold(40);
+    m.rec.Check("details open",forms.advancedOpen);
+    const auto actions=m.At("forms-actions");
+    m.ClickAt(actions.Center(),"Apply");
+    m.rec.Check("applied",forms.applied==1,forms.applied);
+}
 const MotionScene kScenes[]={
+    {"forms",PageForms,imkit::ThemePreset::Graphite,1.5f,nullptr,PlayForms,780},
     {"hook",PageStart,imkit::ThemePreset::Graphite,1.5f,[](imkit::gallery::GalleryState& s){s.start.style=0;s.start.level=.62f;},PlayHook,840},
     {"worlds",PageStart,imkit::ThemePreset::Graphite,1.5f,nullptr,PlayWorlds,720},
     {"studio",PageLookStudio,imkit::ThemePreset::Graphite,1.5f,nullptr,PlayStudio,840},

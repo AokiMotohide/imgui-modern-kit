@@ -29,7 +29,7 @@ struct FontSizeScope {
     bool pushed = false;
     explicit FontSizeScope(float size) {
         if (size > 0.f && std::fabs(size - ImGui::GetFontSize()) > .05f) {
-            ImGui::PushFont(nullptr, size);
+            detail::PushFontPixels(nullptr, size);
             pushed = true;
         }
     }
@@ -186,7 +186,7 @@ T SliderValueAt(float t, T minimum, T maximum, const char *format, ImGuiSliderFl
 template <class T, class NativeCall>
 bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const char *format, const char *defaultFormat,
                       ImGuiSliderFlags flags, const SliderStyle &style, bool vertical, ImVec2 vSize,
-                      NativeCall nativeCall) {
+                      NativeCall nativeCall, bool showValue = true) {
     if (detail::ClassicLook()) {
         detail::WidgetStyleScope scope(Part::Slider, style);
         return nativeCall(label, value, minimum, maximum, format, flags);
@@ -227,8 +227,9 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
     }
     const float lineH = ImGui::GetTextLineHeight();
     const float chipPad = std::round(std::max(6.f, ImGui::GetFontSize() * .5f));
-    const float chipW = chipText + chipPad * 2.f;
-    const float gap = std::max(4.f, r.Var(PartVar::Gap));
+    // A caller with its own numeric field hides the value; the rail then takes the whole width.
+    const float chipW = showValue ? chipText + chipPad * 2.f : 0.f;
+    const float gap = showValue ? std::max(4.f, r.Var(PartVar::Gap)) : 0.f;
     const float thumbR = thumbSize * .5f;
     const bool fits = vertical ? frameH >= lineH + gap + thumbSize * 3.f
                                : frameW - chipW - gap - thumbSize >= thumbSize * 3.f;
@@ -279,7 +280,7 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
         const ImGuiID chipKey = ImHashData(&id, sizeof id, 0x63u);
         const ImVec2 mouse = ImGui::GetIO().MousePos;
         if (ImGui::IsItemActivated())
-            storage->SetBool(chipKey, !fillLook && !vertical && mouse.x > railMax.x + thumbR + gap * .5f);
+            storage->SetBool(chipKey, showValue && !fillLook && !vertical && mouse.x > railMax.x + thumbR + gap * .5f);
         T next = before;
         if (!storage->GetBool(chipKey)) {
             const float t = vertical ? (railMax.y - mouse.y) / std::max(1.f, railMax.y - railMin.y)
@@ -372,8 +373,9 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
         const ImVec4 clip{frameMin.x, frameMin.y, frameMax.x, frameMax.y};
         const ImVec2 valPos{frameMin.x + std::max(0.f, (frameW - valueSize.x) * .5f),
                             vertical ? frameMin.y + fillInset : frameMin.y + (frameH - valueSize.y) * .5f};
-        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf, nullptr,
-                      0.f, &clip);
+        if (showValue)
+            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf, nullptr,
+                          0.f, &clip);
     } else {
         const float trackH = std::max(2.f, std::min(r.Var(PartVar::TrackHeight), vertical ? frameW : frameH));
         const float trackRadius = std::min(radius, trackH * .5f);
@@ -394,13 +396,15 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
             if (x - tMin.x > .5f)
                 DrawSmoothRect(draw, tMin, {x, tMax.y}, ImGui::GetColorU32(markCol), trackRadius);
             thumbCenter = {x, railMin.y};
-            // Value chip: an input-like box of fixed width, figures right-aligned so digits stay put.
-            const ImVec2 chipMin{frameMax.x - chipW, frameMin.y}, chipMax = frameMax;
-            const ImVec4 chipFill = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Fill);
-            DrawSmoothRect(draw, chipMin, chipMax, ImGui::GetColorU32(chipFill), radius);
-            drawFrameBorder(chipMin, chipMax);
-            const ImVec2 valPos{chipMax.x - chipPad - valueSize.x, frameMin.y + (frameH - valueSize.y) * .5f};
-            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf);
+            if (showValue) {
+                // Value chip: an input-like box of fixed width, figures right-aligned so digits stay put.
+                const ImVec2 chipMin{frameMax.x - chipW, frameMin.y}, chipMax = frameMax;
+                const ImVec4 chipFill = r.Color(disabled ? PartState::Disabled : PartState::Rest, PartColor::Fill);
+                DrawSmoothRect(draw, chipMin, chipMax, ImGui::GetColorU32(chipFill), radius);
+                drawFrameBorder(chipMin, chipMax);
+                const ImVec2 valPos{chipMax.x - chipPad - valueSize.x, frameMin.y + (frameH - valueSize.y) * .5f};
+                draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), valPos, ImGui::GetColorU32(textCol), valueBuf);
+            }
         }
         if (disabled) {
             DrawDashedRect(draw, {thumbCenter.x - thumbR, thumbCenter.y - thumbR},
@@ -998,4 +1002,13 @@ bool InputInt(const char *label, int *value, int step, int stepFast, ImGuiInputT
         return ImGui::InputInt(label, value, step, stepFast, flags);
     });
 }
+namespace detail {
+bool SliderFloatWithoutValue(const char *label, float *value, float minimum, float maximum, const char *format,
+                             ImGuiSliderFlags flags) {
+    return DrawModernSlider(label, value, minimum, maximum, format, "%.3f", flags, SliderStyle{}, false, {0, 0},
+                            [](const char *l, float *v, float lo, float hi, const char *f, ImGuiSliderFlags fl) {
+                                return ImGui::SliderFloat(l, v, lo, hi, f, fl);
+                            }, false);
+}
+} // namespace detail
 } // namespace imkit

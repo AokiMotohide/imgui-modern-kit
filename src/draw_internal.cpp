@@ -1,4 +1,5 @@
 #include "draw_internal.h"
+#include "imgui_internal_compat.h"
 #include <imkit/theme.h>
 #include <algorithm>
 #include <cfloat>
@@ -312,6 +313,11 @@ void DrawDottedLine(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color, float
         const float f = static_cast<float>(i) / static_cast<float>(count);
         draw->AddCircleFilled({from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f}, thickness * .5f, color, 8);
     }
+}
+void PushFontPixels(ImFont* font, float pixels) {
+    const ImGuiContext& g = *GImGui;
+    const float scale = g.FontSizeBase > 0.f && g.FontSize > 0.f ? g.FontSize / g.FontSizeBase : 1.f;
+    ImGui::PushFont(font, std::max(1.f, pixels / scale));
 }
 FittedText FitText(ImFont* font, float size, std::string_view text, float room) {
     if (text.empty() || room <= 0.f)

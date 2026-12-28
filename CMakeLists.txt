@@ -289,6 +289,7 @@ if(IMKIT_BUILD_GALLERY)
         examples/gallery/toast_page.cpp
         examples/gallery/glow_page.cpp
         examples/gallery/charts_page.cpp
+        examples/gallery/forms_page.cpp
         examples/gallery/ptz_page.cpp
         examples/gallery/show_pages.cpp
         examples/gallery/show_live_page.cpp

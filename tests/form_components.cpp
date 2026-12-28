@@ -167,6 +167,48 @@ void TestNarrow() {
     Check(right <= limit + 1.f, "Labeled fields and KeyValueRow keep long labels inside the row");
 }
 
+// The components must look the same at every UI scale: text sizes follow it once, and content stays inside the card.
+void TestScale(const imkit::Theme &theme, float scale) {
+    ResetInput();
+    imkit::ApplyTheme(theme, scale);
+    const float body = theme.metrics.bodySize * scale;
+    float heading = 0, field = 0, cardRight = 0, row = 0, first = 0, second = 0, small = 0, normal = 0;
+    static float number = 1.f;
+    const auto body_ = [&] {
+        const char *const parts[] = {"A", "B"};
+        int a = 0, b = 0;
+        imkit::Segmented("one", &a, parts);
+        first = ImGui::GetItemRectMin().y;
+        ImGui::SameLine();
+        imkit::Segmented("two", &b, parts);
+        second = ImGui::GetItemRectMin().y;
+        cardRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        if (imkit::BeginSectionCard("card", nullptr)) {
+            imkit::TextHeading("Heading");
+            heading = ImGui::GetItemRectSize().y;
+            imkit::LabeledDragFloat("Ratio", &number);
+            field = ImGui::GetItemRectMax().x;
+            const float top = ImGui::GetCursorScreenPos().y;
+            imkit::KeyValueRow("Resolution", "3840 x 2160", true);
+            row = ImGui::GetItemRectMax().y - top;
+            imkit::EndSectionCard();
+        }
+        imkit::ComponentOptions options;
+        imkit::ActionButton("Normal", imkit::ActionVariant::Secondary, {}, options);
+        normal = ImGui::GetItemRectSize().y;
+        options.size = imkit::ControlSize::Sm;
+        imkit::ActionButton("Small", imkit::ActionVariant::Secondary, {}, options);
+        small = ImGui::GetItemRectSize().y;
+    };
+    Frame(420 * scale, body_);
+    Check(heading < body * 1.5f && heading > body, "A heading follows the UI scale once");
+    Check(field <= cardRight - ImGui::GetStyle().WindowPadding.x + 1.f, "Full-width fields end at the card's padding");
+    Check(row < body * 1.8f, "KeyValueRow stays on one line inside a card");
+    Check(first == second, "Two Segmented controls on one line share their top edge");
+    Check(small < normal, "A small button is lower than a normal one");
+    imkit::ApplyTheme(theme, 1.f);
+}
+
 struct FormState {
     float a = .4f, b = 1.35f, color[4] = {.2f, .5f, .9f, 1.f};
     bool on = true, open = true;
@@ -264,6 +306,8 @@ int main(int argc, char **argv) {
         TestKeyboard();
         TestDisabledAndPointer();
         TestNarrow();
+        TestScale(theme, 1.f);
+        TestScale(theme, 1.5f);
         TestAllocations(theme);
         if (failures == 0)
             std::puts("form components: keyboard, disabled, narrow widths and steady allocations validated");

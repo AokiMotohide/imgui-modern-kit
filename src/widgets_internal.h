@@ -82,6 +82,9 @@ class WidgetStyleScope {
 // Selected rows get an accent bar on the leading edge; tabs get an inset pill underneath.
 void DrawSelectionMark(bool selected, bool underline = false);
 bool IsCurrentItemDisabled();
+// A slider for composites that show the value in a field of their own. The Classic look keeps Dear ImGui's text.
+bool SliderFloatWithoutValue(const char *label, float *value, float minimum, float maximum, const char *format,
+                             ImGuiSliderFlags flags);
 inline ImDrawListSplitter &SharedSplitter() {
     thread_local ImDrawListSplitter splitter;
     return splitter;
