@@ -409,7 +409,7 @@ def shot_pair():
 
         def move(t, rig=rig, sign=sign):
             u = back_out(t / 1.0)
-            rig.rotation_euler = (0, 0, math.radians(sign * (62 - 48 * u)))
+            rig.rotation_euler = (0, 0, math.radians(sign * (44 - 31 * u)))
         animate.append(move)
     shoot(SHOT["camera"])
 

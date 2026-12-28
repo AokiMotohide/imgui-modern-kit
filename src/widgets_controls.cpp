@@ -275,7 +275,9 @@ bool DrawModernSlider(const char *label, T *value, T minimum, T maximum, const c
     // Logarithmic sliders whose range touches zero keep ImGui's mapping and its zero dead zone.
     const bool logNative = (flags & ImGuiSliderFlags_Logarithmic) &&
                            !(static_cast<double>(minimum) > 0.0 && static_cast<double>(maximum) > 0.0);
-    if (active && !logNative && GImGui->ActiveIdSource == ImGuiInputSource_Mouse && !ImGui::TempInputIsActive(id)) {
+    const bool readOnly = (flags & ImGuiSliderFlags_ReadOnly) ||
+                          (GImGui->LastItemData.ItemFlags & ImGuiItemFlags_ReadOnly) != 0;
+    if (active && !logNative && !readOnly && GImGui->ActiveIdSource == ImGuiInputSource_Mouse && !ImGui::TempInputIsActive(id)) {
         ImGuiStorage *storage = ImGui::GetStateStorage();
         const ImGuiID chipKey = ImHashData(&id, sizeof id, 0x63u);
         const ImVec2 mouse = ImGui::GetIO().MousePos;

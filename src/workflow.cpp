@@ -87,17 +87,8 @@ bool LabeledButton(const char* label,const char* description,ImVec2 size,bool se
         detail::DrawFocusGlow(d,a,b,rounding,1.f,ImGui::GetStyleColorVec4(ImGuiCol_NavCursor),o.theme?o.theme->stroke.focus:2.f);
     d->PushClipRect({a.x+pad.x,a.y},{std::max(a.x+pad.x,b.x-pad.x),b.y},true);
     std::string_view text=Safe(label);if(auto suffix=text.find("##");suffix!=std::string_view::npos)text=text.substr(0,suffix);
-    float room=std::max(0.f,b.x-a.x-pad.x*2);
-    bool ellipsis=ImGui::CalcTextSize(text.data(),text.data()+text.size()).x>room;
-    if(ellipsis) {
-        room=std::max(0.f,room-ImGui::CalcTextSize("...").x);
-        while(!text.empty() && ImGui::CalcTextSize(text.data(),text.data()+text.size()).x>room) {
-            auto count=text.size()-1;while(count && (static_cast<unsigned char>(text[count])&0xc0)==0x80)--count;text=text.substr(0,count);
-        }
-    }
-    ImVec2 pos{a.x+pad.x,a.y+(b.y-a.y-ImGui::GetFontSize())*.5f};
-    d->AddText(pos,ImGui::GetColorU32(ImGuiCol_Text),text.data(),text.data()+text.size());
-    if(ellipsis)d->AddText({pos.x+ImGui::CalcTextSize(text.data(),text.data()+text.size()).x,pos.y},ImGui::GetColorU32(ImGuiCol_Text),"...");
+    const ImVec2 pos{a.x+pad.x,a.y+(b.y-a.y-ImGui::GetFontSize())*.5f};
+    detail::AddTextEllipsis(d,ImGui::GetFont(),ImGui::GetFontSize(),pos,ImGui::GetColorU32(ImGuiCol_Text),text,b.x-a.x-pad.x*2);
     d->PopClipRect();
     if(selected) {
         const ImVec4 accent=ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
@@ -770,10 +761,11 @@ bool HierarchyGroupHeader(const char* id,const char* label,int count,bool* open,
         const float pillX=origin.x+rowWidth-pillW-4.f;
         ImFont* labelFont=o.theme&&o.theme->fonts.emphasis?o.theme->fonts.emphasis:ImGui::GetFont();
         const float labelSize=std::max(11.f,std::round(ImGui::GetFontSize()*.90f));
-        const ImVec4 clip{x,origin.y,std::max(x+1.f,pillX-6.f),origin.y+height};
+        std::string_view caption=Safe(label);
+        caption=caption.substr(0,caption.find("##"));
         const ImVec4 titleCol=o.theme?o.theme->semantic.textSecondary:style.Colors[ImGuiCol_TextDisabled];
-        draw->AddText(labelFont,labelSize,{x,cy-labelSize*.5f},ImGui::GetColorU32(titleCol),
-                      Safe(label),nullptr,0.f,&clip);
+        detail::AddTextEllipsis(draw,labelFont,labelSize,{x,cy-labelSize*.5f},ImGui::GetColorU32(titleCol),caption,
+                                std::max(1.f,pillX-6.f-x));
         if(pillX>x+8.f) {
             const ImVec2 pMin{pillX,cy-pillH*.5f},pMax{pillX+pillW,cy+pillH*.5f};
             draw->AddRectFilled(pMin,pMax,ImGui::GetColorU32(detail::WithAlpha(style.Colors[ImGuiCol_Text],.08f)),pillH*.5f);

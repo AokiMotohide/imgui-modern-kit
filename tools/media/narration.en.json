@@ -29,7 +29,7 @@
     {"shot": "data", "at": 0.5, "text": "Charts, and PTZ controls for steering a camera, are included too."},
     {"shot": "stage", "at": 0.8, "text": "The Show module is for live production. Cue lists, control surfaces, and LED layouts, all in one design."},
     {"shot": "glow", "at": 0.5, "text": "When another program, or an AI agent, is operating the application, a glowing frame and the name of the client let the user know."},
-    {"shot": "progress", "at": 0.4, "text": "Step bars and notifications report the state of the work."},
+    {"shot": "progress", "at": 0.4, "text": "Step navigation and notifications report the state of the work."},
     {"shot": "icons", "at": 0.4, "text": "321 icons and a small motion toolkit are part of the library."},
     {"shot": "code", "at": 0.5, "text": "To get started, link the CMake target and apply a theme. The context and the renderer stay with your application."},
     {"shot": "wall", "at": 0.8, "text": "Every screen in this film is a recording of the Gallery, built with the public API alone. You can run it yourself."},

@@ -489,7 +489,7 @@ void Preview(EditorFrame &f, std::span<const PreviewOutput> outputs,
     const float menuW = std::max(24.f * z, ImGui::CalcTextSize("...").x + 10.f * z);
     const float toggleW = std::max(1.f, availW - menuW - ImGui::GetStyle().ItemSpacing.x);
     const ImVec2 togglePos = ImGui::GetCursorScreenPos();
-    if (ImGui::InvisibleButton("##preview-toggle", {toggleW, rowH}))
+    if (ImGui::InvisibleButton("##preview-toggle", {toggleW, rowH}, ImGuiButtonFlags_EnableNav))
         p.collapsed = !p.collapsed;
     const bool toggleHover = ImGui::IsItemHovered();
     auto *pdl = ImGui::GetWindowDrawList();
@@ -504,7 +504,7 @@ void Preview(EditorFrame &f, std::span<const PreviewOutput> outputs,
                  Color(toggleHover ? f.style.text : f.style.muted), "Preview");
     ImGui::SameLine();
     const ImVec2 menuPos = ImGui::GetCursorScreenPos();
-    if (ImGui::InvisibleButton("##preview-actions", {menuW, rowH}))
+    if (ImGui::InvisibleButton("##preview-actions", {menuW, rowH}, ImGuiButtonFlags_EnableNav))
         ImGui::OpenPopup("Preview actions");
     const bool menuHover = ImGui::IsItemHovered();
     if (menuHover)

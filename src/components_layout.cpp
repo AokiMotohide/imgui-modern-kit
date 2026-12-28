@@ -483,7 +483,15 @@ bool SettingToggleRow(const char *label, bool *value, const char *hint, Componen
         ImGui::SameLine();
         ImGui::SetCursorPos({startX + avail - toggleW, startY + (ImGui::GetFrameHeight() - toggleH) * .5f});
     }
-    const bool changed = Toggle("##toggle", value, options);
+    // The switch has no visible label of its own, so it is announced here under the label of the row.
+    ComponentOptions quiet = options;
+    quiet.accessibility = nullptr;
+    bool changed = Toggle("##toggle", value, quiet);
+    if (detail::SemanticItem(options, label ? label : "", accessibility::SemanticRole::Toggle,
+                             accessibility::SemanticAction::Toggle, *value)) {
+        *value = !*value;
+        changed = true;
+    }
     if (hint && *hint)
         TextCaption(hint, options);
     ImGui::EndGroup();

@@ -74,7 +74,9 @@ StableId CommandPalette(const char* id,CommandPaletteState& s,std::span<const Co
         for(auto& c:commands) if(Match(c.label,s.search)) {
             ImGui::PushID(static_cast<int>(c.id>>32)); ImGui::PushID(static_cast<int>(c.id));
             ImGui::BeginDisabled(c.disabled);
-            bool hit=imkit::Selectable(c.label,index==s.focused);
+            // The row reserves room for its shortcut, so an auto-sized window grows instead of covering the label.
+            const float needed=c.shortcut&&*c.shortcut?ImGui::CalcTextSize(c.label,nullptr,true).x+ImGui::CalcTextSize(c.shortcut).x+36.f:0.f;
+            bool hit=imkit::Selectable(c.label,index==s.focused,0,ImVec2{std::max(needed,ImGui::GetContentRegionAvail().x),0});
             if(c.shortcut&&*c.shortcut) {
                 const ImVec2 itemMin=ImGui::GetItemRectMin(),itemMax=ImGui::GetItemRectMax();
                 const ImVec2 kbdSize=ImGui::CalcTextSize(c.shortcut);

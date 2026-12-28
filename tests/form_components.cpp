@@ -3,6 +3,7 @@
 #include <imkit/components.h>
 #include <imkit/widgets.h>
 #include <imkit/theme.h>
+#include <imgui_internal.h>
 #include "../examples/gallery/allocation_probe.h"
 #include <algorithm>
 #include <array>
@@ -167,6 +168,42 @@ void TestNarrow() {
     Check(right <= limit + 1.f, "Labeled fields and KeyValueRow keep long labels inside the row");
 }
 
+void TestReadOnlyAndNames() {
+    ResetInput();
+    float value = .2f;
+    ImVec2 at{};
+    bool readOnly = true;
+    const auto slider = [&] {
+        ImGui::PushItemFlag(ImGuiItemFlags_ReadOnly, readOnly);
+        ImGui::SetNextItemWidth(300);
+        imkit::SliderFloat("##value", &value, 0.f, 1.f);
+        ImGui::PopItemFlag();
+        const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+        at = {lo.x + (hi.x - lo.x) * .5f, (lo.y + hi.y) * .5f};
+    };
+    Frame(400, slider);
+    Click(at, 400, slider);
+    Check(value == .2f, "A read-only slider ignores the pointer");
+    readOnly = false;
+    ResetInput();
+    for (int i = 0; i < 40; ++i) // Long enough that the next press is not a double-click, which opens the text field.
+        Frame(400, slider);
+    Click(at, 400, slider);
+    Check(value > .4f, "The same slider follows the pointer when it is editable");
+
+    bool on = false;
+    std::array<imkit::accessibility::SemanticNode, 8> nodes{};
+    imkit::accessibility::AccessibilityFrame frame(nodes);
+    frame.Begin(1);
+    imkit::ComponentOptions options;
+    options.accessibility = &frame;
+    Frame(400, [&] { imkit::SettingToggleRow("Send picture##id", &on, nullptr, options); });
+    bool named = false;
+    for (const auto &node : frame.Tree().nodes)
+        named |= node.role == imkit::accessibility::SemanticRole::Toggle && node.name == "Send picture";
+    Check(named, "SettingToggleRow announces its switch under the row's label");
+}
+
 // The components must look the same at every UI scale: text sizes follow it once, and content stays inside the card.
 void TestScale(const imkit::Theme &theme, float scale) {
     ResetInput();
@@ -306,6 +343,7 @@ int main(int argc, char **argv) {
         TestKeyboard();
         TestDisabledAndPointer();
         TestNarrow();
+        TestReadOnlyAndNames();
         TestScale(theme, 1.f);
         TestScale(theme, 1.5f);
         TestAllocations(theme);

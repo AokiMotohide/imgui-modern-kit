@@ -13,7 +13,7 @@
   "data": {"title": "Charts と PTZ", "sub": "グラフと、カメラの向きやズームの操作"},
   "stage": {"title": "Show モジュール", "sub": "キューリスト、コントロールサーフェス、LED の配置"},
   "glow": {"title": "ExternalControlIndicator", "sub": "外部から操作されている間、光る枠と接続元を表示する"},
-  "progress": {"title": "進行状況と通知", "sub": "StepBand · WaitCard · Toasts"},
+  "progress": {"title": "進行状況と通知", "sub": "WorkspaceTabs · StepNavigator · ToastViewport"},
   "icons": {"title": "アイコンと動き", "sub": "321 個のアイコン、imkit::motion"},
   "wall": {"title": "すべて Gallery の録画", "sub": "公開 API だけで作った画面。Windows と macOS で動かせる"},
   "outro-1": {"title": "ImKit 4.3", "sub": "Dear ImGui のための C++20 UI ライブラリ"},

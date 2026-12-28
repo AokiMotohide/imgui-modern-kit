@@ -41,6 +41,8 @@
 - `ColorEdit3/4` with `ImGuiColorEditFlags_NoAlpha` no longer shows alpha digits.
 - `IconActionButton` and `CompactIconActionButton` use the 64 px icon atlas level when the size needs it.
 - The fallback "Unavailable" tooltip of disabled buttons can be replaced through `LocaleContext` with the key `unavailable`.
+- Toolbar buttons no longer shorten a label that fits exactly.
+- Command palette rows reserve room for the shortcut.
 - Long node titles and pin labels end in `...`.
 
 ### Performance
@@ -86,6 +88,8 @@
 - `ImGuiColorEditFlags_NoAlpha` を指定した `ColorEdit3/4` が、透明度の桁を出さないようにしました。
 - `IconActionButton` と `CompactIconActionButton` は、大きさに応じて 64 px のアイコンアトラスの段も使います。
 - 無効なボタンの既定の文言「Unavailable」を、`LocaleContext` のキー `unavailable` で置き換えられます。
+- ツールバーのボタンが、幅ちょうどに収まるラベルを省略しないようにしました。
+- コマンドパレットの行が、ショートカットの幅を確保するようにしました。
 - 長いノード名とピン名は、末尾を `...` にします。
 
 #### 性能

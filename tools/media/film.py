@@ -315,11 +315,11 @@ class Film:
 
     def outro(self, im, local, color):
         self.shade(im, self.side["left"], ease(local / 0.6))
-        for key, delay, rows in [("outro-1", 0.3, (300, 150, 44)), ("outro-2", 0.9, (560, 50, 34)), ("outro-3", 1.5, (742, 32, 25))]:
+        for key, delay, rows in [("outro-1", 0.3, (220, 160, 42)), ("outro-2", 0.9, (580, 52, 34)), ("outro-3", 1.5, (800, 34, 25))]:
             words, a, x = self.caps[key], ease((local - delay) / 0.6), 130 - int(30 * (1 - ease_out((local - delay) / 0.7)))
             y, big, small = rows
             text(im, (x, y), words["title"], "en" if key == "outro-1" else self.lang, big, WHITE, True, a, 1050)
-            text(im, (x + 4, y + int(big * 1.42)), words["sub"], self.lang, small, color if key != "outro-3" else MUTED, False, a, 1050)
+            text(im, (x + 4, y + int(big * 1.5)), words["sub"], self.lang, small, color if key != "outro-3" else MUTED, False, a, 1050)
 
     def code(self, shot, local, color) -> Image.Image:
         """Three lines of CMake, three of C++, and what they do to the interface beside them."""
@@ -375,7 +375,7 @@ class Film:
         if dim < 0.999:
             im = Image.blend(Image.new("RGB", (W, H)), im, dim)
         if first and i - first < 5:
-            im = Image.blend(im, Image.new("RGB", (W, H), color), 0.16 * (1 - (i - first) / 5))
+            im = Image.blend(im, Image.new("RGB", (W, H), color), 0.07 * (1 - (i - first) / 5))
         return im
 
 

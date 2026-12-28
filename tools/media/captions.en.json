@@ -13,7 +13,7 @@
   "data": {"title": "Charts and PTZ", "sub": "Charts, and pan, tilt and zoom control for cameras"},
   "stage": {"title": "Show module", "sub": "Cue lists, control surfaces and LED layouts"},
   "glow": {"title": "ExternalControlIndicator", "sub": "A glowing frame and the client name while another program is in control"},
-  "progress": {"title": "Progress and notifications", "sub": "StepBand · WaitCard · Toasts"},
+  "progress": {"title": "Progress and notifications", "sub": "WorkspaceTabs · StepNavigator · ToastViewport"},
   "icons": {"title": "Icons and motion", "sub": "321 icons and imkit::motion"},
   "wall": {"title": "Every screen is the Gallery", "sub": "Built with the public API; runs on Windows and macOS"},
   "outro-1": {"title": "ImKit 4.3", "sub": "A C++20 UI library for Dear ImGui"},
