@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:07.549
+ImKit is a library that gives a Dear ImGui application a new look and feel, while your code stays the same.
+
+00:00:11.950 --> 00:00:14.952
+Here is what changes in version 4.3.
+
+00:00:17.275 --> 00:00:23.349
+Standard Dear ImGui on the left, ImKit on the right. The same calls edit the same values.
+
+00:00:24.775 --> 00:00:34.547
+4.3 adds the parts that settings screens are made of. Labelled fields, choice cards, collapsible sections, rows of buttons, and alert banners.
+
+00:00:36.025 --> 00:00:43.656
+Choose between two surface finishes, Flat and Tactile. Sliders come in two forms as well, a rail or a filled bar.
+
+00:00:45.500 --> 00:00:50.785
+There are fourteen built-in themes. Apply one, and the colours of the whole screen follow.
+
+00:00:54.975 --> 00:01:03.308
+The look can be adjusted in four layers. Theme text, typed styles, skins, and drawing of your own. Use only the layers you need.
+
+00:01:07.900 --> 00:01:13.355
+Theme Studio adjusts colours, corners and shadows, and gives you the result as text.
+
+00:01:15.500 --> 00:01:20.097
+For editing tools, there are tabs, a hierarchy list, and settings panels.
+
+00:01:23.000 --> 00:01:30.589
+The timeline now lets you choose which track buttons are shown, and every label can be replaced, so it fits a localised interface.
+
+00:01:34.250 --> 00:01:41.711
+The node editor tints each header by category and outlines unconnected sockets, which makes a graph easier to follow.
+
+00:01:45.500 --> 00:01:50.001
+Charts, and PTZ controls for steering a camera, are included too.
+
+00:01:53.300 --> 00:02:00.748
+The Show module is for live production. Cue lists, control surfaces, and LED layouts, all in one design.
+
+00:02:06.125 --> 00:02:14.439
+When another program, or an AI agent, is operating the application, a glowing frame and the name of the client let the user know.
+
+00:02:17.275 --> 00:02:21.216
+Step navigation and notifications report the state of the work.
+
+00:02:22.900 --> 00:02:27.993
+321 icons and a small motion toolkit are part of the library.
+
+00:02:28.625 --> 00:02:35.574
+To get started, link the CMake target and apply a theme. The context and the renderer stay with your application.
+
+00:02:40.175 --> 00:02:47.102
+Every screen in this film is a recording of the Gallery, built with the public API alone. You can run it yourself.
+
+00:02:51.525 --> 00:02:56.255
+ImKit 4.3. Open source, under the MIT licence.

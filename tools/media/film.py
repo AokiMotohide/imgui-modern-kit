@@ -315,11 +315,13 @@ class Film:
 
     def outro(self, im, local, color):
         self.shade(im, self.side["left"], ease(local / 0.6))
-        for key, delay, rows in [("outro-1", 0.3, (220, 160, 42)), ("outro-2", 0.9, (580, 52, 34)), ("outro-3", 1.5, (800, 34, 25))]:
+        for _ in range(2):  # The credits must stay readable whatever drifts behind them.
+            self.shade(im, self.scrim, ease(local / 0.6))
+        for key, delay, rows in [("outro-1", 0.3, (220, 160, 42)), ("outro-2", 0.9, (580, 52, 34)), ("outro-3", 1.5, (886, 36, 28))]:
             words, a, x = self.caps[key], ease((local - delay) / 0.6), 130 - int(30 * (1 - ease_out((local - delay) / 0.7)))
             y, big, small = rows
             text(im, (x, y), words["title"], "en" if key == "outro-1" else self.lang, big, WHITE, True, a, 1050)
-            text(im, (x + 4, y + int(big * 1.5)), words["sub"], self.lang, small, color if key != "outro-3" else MUTED, False, a, 1050)
+            text(im, (x + 4, y + int(big * 1.5)), words["sub"], self.lang, small, color if key != "outro-3" else (214, 222, 230), False, a, 1500)
 
     def code(self, shot, local, color) -> Image.Image:
         """Three lines of CMake, three of C++, and what they do to the interface beside them."""
@@ -482,7 +484,7 @@ def build(lang: str, out: Path, workers: int, force: bool) -> None:
     listing.write_text("".join(f"file '{path.as_posix()}'\n" for _, _, path, _ in plan), encoding="utf-8")
     wav = mix(lang)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(wav), "-af", loudnorm(wav), "-c:a", "aac",
-                    "-b:a", AUDIO_BITRATE, "-ar", "48000", "-shortest", "-c:v", "libx264", "-preset", "slow", "-crf", str(SPEC.get("crf", 21)), "-maxrate", "9000k",
+                    "-b:a", AUDIO_BITRATE, "-ar", "48000", "-shortest", "-c:v", "libx264", "-preset", "slow", "-aq-mode", "3", "-crf", str(SPEC["crf"]), "-maxrate", "9000k",
                     "-bufsize", "18000k", "-pix_fmt", "yuv420p", "-r", str(FPS), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                     "-movflags", "+faststart", str(out)], check=True)
 

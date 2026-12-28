@@ -7,6 +7,7 @@
  ],
  "bpm": 128,
  "bars": 96,
+ "crf": 25.5,
  "posterSeconds": 14.6,
  "chapters": [
   {
@@ -68,13 +69,13 @@
    "sources": [
     {
      "take": "hook",
-     "in": 1.2,
-     "speed": 1.0
+     "in": 0.4,
+     "speed": 0.6
     },
     {
      "take": "hook",
-     "in": 5.0,
-     "speed": 0.8
+     "in": 2.3,
+     "speed": 0.7
     }
    ],
    "flip": [
@@ -1087,8 +1088,8 @@
    "bars": 6,
    "inset": {
     "take": "hook",
-    "in": 4.6,
-    "speed": 0.72
+    "in": 5.4,
+    "speed": 0.44
    },
    "caps": []
   },

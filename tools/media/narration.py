@@ -129,6 +129,8 @@ def narrate(lang: str) -> list[str]:
     for index, line in enumerate(book["lines"], 1):
         start, length = shots[line["shot"]]
         say = spoken(line["text"], book["say"])
+        if book["engine"] == "voicevox":
+            say = say.replace(" ", "")  # A space around a Latin word would be read as a pause before the particle.
         entry = {"id": f"n{index:02d}", "shot": line["shot"], "at": round(start + line["at"], 3), "room": round(length - line["at"] - TAIL, 3),
                  "text": line["text"], "say": say, "path": str(folder / f"n{index:02d}.wav"), "speed": book["speed"]}
         entry["key"] = hashlib.sha256(json.dumps([book["engine"], book["speaker"], book["style"], say, entry["room"], book["speed"], "pause 0.6"]).encode()).hexdigest()[:16]

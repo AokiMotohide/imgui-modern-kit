@@ -3,7 +3,7 @@
   "speaker": "九州そら",
   "style": "ノーマル",
   "credit": "VOICEVOX:九州そら",
-  "speed": 1.22,
+  "speed": 1.15,
   "say": {
     "Dear ImGui": "ディアイムグイ",
     "ImKit": "イムキット",
@@ -25,7 +25,7 @@
     {"shot": "title", "at": 0.7, "text": "バージョン 4.3 の変更点です。"},
     {"shot": "compare", "at": 0.4, "text": "左が標準の Dear ImGui、右が ImKit。呼び出しは同じです。"},
     {"shot": "forms", "at": 0.4, "text": "4.3 では、設定画面の部品を追加しました。入力欄や選択カード、折りたたみ、警告の帯などです。"},
-    {"shot": "surface", "at": 0.4, "text": "表面は、平らな Flat と立体的な Tactile の2種類。スライダーも選べます。"},
+    {"shot": "surface", "at": 0.4, "text": "表面は、平らな Flat と立体的な Tactile の2種類。スライダーの形も選べます。"},
     {"shot": "worlds", "at": 0.5, "text": "内蔵テーマは14種類。テーマを一つ適用すると、画面全体の配色が変わります。"},
     {"shot": "layers", "at": 0.6, "text": "見た目は、4つの層で調整します。テーマ、型付きのスタイル、スキン、独自の描画。必要な層だけで構いません。"},
     {"shot": "studio", "at": 0.4, "text": "Theme Studio で色や影を調整し、テキストで取り出せます。"},
