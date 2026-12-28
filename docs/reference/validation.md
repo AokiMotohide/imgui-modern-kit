@@ -39,11 +39,10 @@ Generated evidence and media:
 **Checked**
 
 - CPU time of a form frame, Debug build, `tests/form_components.cpp --bench`: median about 1.9 ms before the 4.3 changes to style resolution and components, about 1.55 ms after.
-- The `supported-platforms` workflow builds and tests Windows x64 and Arm64 and macOS arm64, x86_64 and Universal 2. Its result for 4.3.0 is to be confirmed at release time.
+- The `supported-platforms` workflow ([run 52297271553](https://github.com/AokiMotohide/imgui-modern-kit/actions/runs/52297271553)) passed all 6 jobs at release commit `7495513`: documentation, and build, tests, packaging and SDK consumer checks on Windows x64 and Arm64 and macOS arm64, x86_64 and Universal 2.
 
 **Not verified**
 
-- CI results for 4.3.0 (confirmed at release time).
 - Release build performance.
 - Physical OS input, native IME, screen readers, mixed DPI, multiple monitors and physical hardware.
 - macOS signing and notarization.
