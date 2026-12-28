@@ -850,6 +850,7 @@ constexpr PageInfo kPages[] = {
     {PageInput, "Text, colour, media", 2, "Text, colour, image and plot widgets."},
     {PageHierarchy, "Trees and tables", 2, "Trees, tabs, tables and drag and drop."},
     {PageOverlay, "Popups and layout", 2, "Popups, modals, toolbars, scroll regions and docking."},
+    {PageForms, "Forms and cards", 2, "Labelled fields, choice cards, collapsible sections, action rows and alerts, in two surface styles and three sizes."},
     {PageComposites, "Composites", 2, "Segmented controls, badges, notifications and Japanese text."},
     {PageReferenceComponents, "Rows and palette", 2, "Rows, toolbars, command palette, dialogs and a 100,000 row data table."},
     {PageFeedback, "Progress and states", 2, "Progress, stages, alerts and empty, error and retry states."},
@@ -1018,6 +1019,7 @@ void Show(GalleryState &s) {
         switch (s.page) {
         case PageCompare: s.comparison.open=true; DrawComparison(s); break;
         case PageCharts: s.charts.Show(s); break;
+        case PageForms: s.forms.Show(s); break;
         case PagePtz: s.ptz.Show(s); break;
         case PageShowControls: case PageShowLive: case PageShowRules: case PageShowSchedule: case PageShowBeat:
         case PageShowScript: case PageShowSurface: case PageShowLed: case PageShowImages:

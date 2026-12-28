@@ -74,4 +74,5 @@ void DrawOutput(const PreviewOutput &o, ImVec2 size, bool interactive);
 void ApplyLayout(EditorFrame &f, int action);
 void ReorderTarget(EditorFrame &f, const PinView &pin, int index);
 void PinActions(EditorFrame &f, const PinView &pin);
+void DrawEllipsisText(ImDrawList *dl, ImVec2 pos, float maxWidth, ImU32 color, std::string_view text);
 } // namespace imkit::node_editor::detail

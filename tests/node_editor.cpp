@@ -602,8 +602,8 @@ void AppearanceTests() {
 
     theme = imkit::MakeTheme(imkit::ColorScheme::Dark);
     style = MakeNodeStyle(theme);
-    Check(style.status == StatusDisplay::WhenActive && style.headerFill == HeaderFill::Strip,
-          "default node look keeps the strip header");
+    Check(style.status == StatusDisplay::WhenActive && style.headerFill == HeaderFill::Tinted,
+          "default node look uses the tinted header");
     const ImVec4 red{1, 0, 0, 1}, blue{0, 0, 1, 1};
     SocketTypeView types[] = {{1, "Red", "Test", red}, {2, "Blue", "Test", blue}};
     NodeView nodes[] = {{{1}, {20, 20}, {200, 160}, "Source"},

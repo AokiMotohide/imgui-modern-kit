@@ -19,7 +19,7 @@ enum PageId : int {
     PageGenericWorkspace, PageFeedback, PagePreviewTiles, PageFrameLab,
     PageStart, PageToasts, PageCompare, PageWorkbench, PageCharts, PagePtz,
     PageShowControls, PageShowLive, PageShowRules, PageShowSchedule, PageShowBeat, PageShowScript, PageShowSurface,
-    PageShowLed, PageShowImages, PageLookStudio, PageLookSkins, PageGlowFrame
+    PageShowLed, PageShowImages, PageLookStudio, PageLookSkins, PageGlowFrame, PageForms
 };
 
 Theme &HostTheme(GalleryState &s);

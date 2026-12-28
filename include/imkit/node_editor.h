@@ -98,16 +98,16 @@ struct NodeStyle {
     float gridSize = 24, minimumWidth = 150, minimumHeight = 90, detailZoom = .55f;
     bool shadows = true, animate = true;
     LinkStyle linkStyle = LinkStyle::Bezier;
-    float pinSeat = 0;         // Canvas-coloured ring around sockets, so they read as docked into the edge.
+    float pinSeat = 2.2f;       // Canvas-coloured ring around sockets, so they read as docked into the edge.
     float flowLinkWidth = 3.5f; // Links leaving a Flow socket.
     float flowSpeed = 1, flowSpacing = 14; // Moving marks on active links: multiples of 60 px/s, and pixels.
-    HeaderFill headerFill = HeaderFill::Strip;
-    float headerTint = .16f;                            // Category colour share for Tinted headers.
+    HeaderFill headerFill = HeaderFill::Tinted;
+    float headerTint = .18f;                            // Category colour share for Tinted headers.
     float hoverBorderWidth = 1.5f, selectedBorderWidth = 2; // Zero keeps borderWidth.
     LinkColorSource linkColor = LinkColorSource::OutputType; // Falls back to accent without type colours.
     LinkArrow linkArrow = LinkArrow::Middle;
-    bool highlightConnectedLinks = false; // Thicken links of hovered or selected nodes and the hovered link.
-    bool hollowUnconnectedPins = false;   // Outline-only sockets until something is connected.
+    bool highlightConnectedLinks = true;  // Thicken links of hovered or selected nodes and the hovered link.
+    bool hollowUnconnectedPins = true;    // Outline-only sockets until something is connected.
     // While wiring: sockets that cannot accept the wire fade to incompatibleAlpha, nodes without any
     // candidate fade to incompatibleNodeAlpha, and the nearest candidate within snapDistance pixels is taken.
     float incompatibleAlpha = .25f, incompatibleNodeAlpha = .5f, snapDistance = 18;

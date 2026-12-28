@@ -34,6 +34,20 @@ Generated evidence and media:
 
 ## Records, newest first
 
+### 4.3.0 — 2026-12-28
+
+**Checked**
+
+- CPU time of a form frame, Debug build, `tests/form_components.cpp --bench`: median about 1.9 ms before the 4.3 changes to style resolution and components, about 1.55 ms after.
+- The `supported-platforms` workflow builds and tests Windows x64 and Arm64 and macOS arm64, x86_64 and Universal 2. Its result for 4.3.0 is to be confirmed at release time.
+
+**Not verified**
+
+- CI results for 4.3.0 (confirmed at release time).
+- Release build performance.
+- Physical OS input, native IME, screen readers, mixed DPI, multiple monitors and physical hardware.
+- macOS signing and notarization.
+
 ### 4.2.0 — 2026-11-23
 
 **Verified**

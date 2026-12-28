@@ -23,21 +23,25 @@ LEAD = [  # eight eighth-notes per bar, None = rest
 ]
 
 # (first bar, last bar, layer gains). Bars are 1-based; later rows override earlier ones.
-# 96-bar arc at 128 BPM (180.0s) matching the 6-act trailer structure in film.json.
+# 96 bars at 128 BPM (180.0 s); the changes fall on the cuts in film.json.
 SECTIONS = [
-    (1, 3, dict(pad=.85, arp=.55, kick=0.0)),
-    (4, 5, dict(kick=.65, hat=.4, bass=.45, pad=.85, arp=.65)),
-    (6, 10, dict(kick=.95, hat=.85, clap=.75, bass=.85, stab=.5, pad=.65, arp=.45)),
-    (11, 11, dict(kick=0, hat=.4, clap=0, bass=0, pad=.9, arp=.6, riser=.8)),
-    (12, 28, dict(kick=1, hat=.9, clap=.85, bass=.95, stab=.7, pad=.65, arp=.4, open=.65)),
-    (29, 29, dict(kick=0, hat=.5, clap=0, bass=0, pad=.95, arp=.7, roll=.85, riser=.95)),
-    (30, 48, dict(kick=1, hat=1, clap=1, bass=1, stab=.85, pad=.6, arp=.3, lead=.8, open=.85, perc=.65)),
-    (49, 52, dict(kick=0, hat=.35, clap=0, bass=0, pad=1.0, arp=.65, lead=0, roll=.7, riser=1.0)),
-    (53, 69, dict(kick=1, hat=1, clap=1, bass=1, stab=.9, pad=.68, arp=.45, lead=.92, open=1, perc=.9, crash=1)),
-    (70, 70, dict(kick=0, hat=.45, clap=0, bass=0, pad=.9, arp=.65, riser=.8)),
-    (71, 84, dict(kick=.72, hat=.6, clap=.55, bass=.7, pad=.82, arp=.75, lead=.5, open=.4)),
-    (85, 90, dict(kick=1, hat=1, clap=1, bass=1, stab=.92, pad=.75, arp=.5, lead=1.0, open=1, perc=1, crash=1)),
-    (91, 96, dict(kick=0, hat=0, clap=0, bass=.3, pad=.95, arp=.42, lead=0, open=0, perc=0)),
+    (1, 2, dict(pad=.9, arp=.6)),
+    (3, 3, dict(pad=.9, arp=.7, hat=.35, riser=.9, roll=.5)),
+    (4, 6, dict(kick=.9, hat=.7, clap=.6, bass=.85, pad=.75, arp=.55, crash=1)),
+    (7, 9, dict(kick=.95, hat=.85, clap=.8, bass=.9, stab=.7, pad=.7, arp=.5, crash=1)),
+    (10, 13, dict(kick=.9, hat=.8, clap=.7, bass=.85, pad=.65, arp=.4)),
+    (14, 24, dict(kick=1, hat=.9, clap=.85, bass=.95, stab=.7, pad=.65, arp=.4, open=.65, crash=1)),
+    (25, 29, dict(kick=1, hat=.95, clap=.9, bass=.95, stab=.8, pad=.65, arp=.35, lead=.55, open=.7, crash=1)),
+    (30, 36, dict(kick=.55, hat=.45, clap=.3, bass=.6, pad=1.0, arp=.8, crash=1)),
+    (37, 44, dict(kick=1, hat=1, clap=1, bass=1, stab=.8, pad=.6, arp=.3, open=.8, perc=.5, crash=1)),
+    (45, 59, dict(kick=1, hat=1, clap=1, bass=1, stab=.85, pad=.6, arp=.3, lead=.7, open=.85, perc=.65)),
+    (60, 60, dict(kick=0, hat=.5, clap=0, bass=0, pad=1.0, arp=.6, roll=.85, riser=1.0)),
+    (61, 73, dict(kick=1, hat=1, clap=1, bass=1, stab=.9, pad=.68, arp=.45, lead=.92, open=1, perc=.9, crash=1)),
+    (74, 79, dict(kick=.95, hat=.9, clap=.85, bass=.9, stab=.6, pad=.7, arp=.6, open=.6, perc=.5)),
+    (80, 84, dict(kick=.6, hat=.5, clap=.4, bass=.65, pad=.85, arp=.8, crash=1)),
+    (85, 85, dict(kick=0, hat=.45, clap=0, bass=0, pad=.95, arp=.7, roll=.8, riser=1.0)),
+    (86, 91, dict(kick=1, hat=1, clap=1, bass=1, stab=.92, pad=.75, arp=.5, lead=1.0, open=1, perc=1, crash=1)),
+    (92, 96, dict(kick=0, hat=0, clap=0, bass=.3, pad=.95, arp=.42, lead=0, open=0, perc=0, crash=1)),
 ]
 LAYERS = ["kick", "hat", "open", "clap", "bass", "stab", "pad", "arp", "lead", "perc", "roll", "riser", "crash"]
 
@@ -320,17 +324,17 @@ def render_track_score(path: Path, track: Path, bpm: float, bars: int, offset: f
         f.writeframes((out * 32767).astype("<i2").tobytes())
 
 
-def render_gemini_score(
+def mix_film(
     path: Path,
     music_wav: Path,
     bpm: float,
     bars: int,
-    narration_manifest: dict | None = None,
+    narration=(),
     cuts=(),
     clicks=(),
     laser_times=(),
 ):
-    """Mix the Lyria 3.5 score with smooth voice-ducking, Gemini TTS narration, and UI/transition SFX."""
+    """Mix the score, lowered under the voice, with the narration (entries of narration.py) and the cut and click sounds."""
     _, bar_len, _ = beat_grid(bpm)
     seconds = bars * bar_len
     n = int((seconds + 0.5) * SR)
@@ -368,15 +372,11 @@ def render_gemini_score(
     # Build voice bed and smooth ducking envelope.
     voice_bus = np.zeros((n, 2), np.float32)
     duck = np.ones(n, np.float32)
-    if narration_manifest:
+    if narration:
         attack_n = int(0.14 * SR)
         release_n = int(0.38 * SR)
-        for info in narration_manifest.values():
-            wav_path = Path(info["file"])
-            if not wav_path.is_absolute():
-                wav_path = path.parents[3] / wav_path
-            if not wav_path.is_file():
-                continue
+        for info in narration:
+            wav_path = Path(info["path"])
             speech = load_track(wav_path)
             speech = highpass(speech.astype(np.float64), 85, 1).astype(np.float32)
             rms = float(np.sqrt(np.mean(speech ** 2))) if len(speech) else 0.0

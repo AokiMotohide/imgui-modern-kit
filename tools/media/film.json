@@ -1,220 +1,1297 @@
 {
- "edition": "4.2",
+ "edition": "4.3",
  "fps": 60,
- "size": [1920, 1080],
+ "size": [
+  1920,
+  1080
+ ],
  "bpm": 128,
  "bars": 96,
- "posterSeconds": 11.5,
+ "crf": 25.5,
+ "posterSeconds": 14.6,
  "chapters": [
-  {"first": 1, "color": [72, 209, 214]},
-  {"first": 11, "color": [120, 214, 198]},
-  {"first": 29, "color": [167, 139, 250]},
-  {"first": 49, "color": [246, 192, 108]},
-  {"first": 70, "color": [96, 165, 250]},
-  {"first": 85, "color": [244, 114, 182]}
+  {
+   "first": 1,
+   "color": [
+    72,
+    209,
+    214
+   ]
+  },
+  {
+   "first": 14,
+   "color": [
+    120,
+    214,
+    198
+   ]
+  },
+  {
+   "first": 25,
+   "color": [
+    167,
+    139,
+    250
+   ]
+  },
+  {
+   "first": 41,
+   "color": [
+    96,
+    165,
+    250
+   ]
+  },
+  {
+   "first": 61,
+   "color": [
+    246,
+    176,
+    92
+   ]
+  },
+  {
+   "first": 80,
+   "color": [
+    72,
+    209,
+    214
+   ]
+  }
  ],
  "shots": [
   {
-   "id": "intro-veo",
-   "kind": "veo_intro",
-   "clip": "clip_intro_bg",
+   "id": "flip",
+   "kind": "stage",
    "at": 1,
-   "bars": 3,
-   "caps": [{"key": "intro-tag", "t": 0.4, "d": 4.8, "style": "hero_tag"}]
+   "bars": 6,
+   "scene": "flip",
+   "sources": [
+    {
+     "take": "hook",
+     "in": 0.4,
+     "speed": 0.6
+    },
+    {
+     "take": "hook",
+     "in": 2.3,
+     "speed": 0.7
+    }
+   ],
+   "flip": [
+    4.6,
+    1.7,
+    1.0
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      1410,
+      185
+     ],
+     "width": 1080,
+     "yaw": -15,
+     "pitch": 7
+    },
+    {
+     "t": 4.4,
+     "at": [
+      1330,
+      240
+     ],
+     "width": 1240,
+     "yaw": -9,
+     "pitch": 5
+    },
+    {
+     "t": 7.6,
+     "at": [
+      985,
+      520
+     ],
+     "width": 2080,
+     "yaw": 15,
+     "pitch": 3
+    },
+    {
+     "t": 11.25,
+     "at": [
+      960,
+      540
+     ],
+     "width": 1980,
+     "yaw": 3,
+     "pitch": 1
+    }
+   ],
+   "caps": [
+    {
+     "key": "flip",
+     "t": 0.5,
+     "d": 10.2
+    }
+   ]
   },
   {
-   "id": "hook-transform",
-   "kind": "laser_transform",
-   "take": "hook",
-   "morph": "clip_transform_morph",
-   "at": 4,
-   "bars": 7,
-   "in": 0.0,
-   "speed": 1.0,
-   "camera": [
-    {"t": 0.0, "rect": [0, 0, 1920, 1080], "tilt": -0.06},
-    {"t": 3.8, "rect": [0, 0, 1920, 1080], "tilt": 0.0},
-    {"t": 5.2, "rect": [1000, 20, 1890, 520], "tilt": 0.04},
-    {"t": 9.8, "rect": [1000, 20, 1890, 520], "tilt": 0.02},
-    {"t": 11.2, "rect": [0, 0, 1920, 1080], "tilt": 0.0}
+   "id": "title",
+   "kind": "stage",
+   "at": 7,
+   "bars": 3,
+   "scene": "mark",
+   "sources": [
+    {
+     "take": "forms",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "node-editor-final",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "show-surface",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "timeline",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "worlds",
+     "in": 6,
+     "speed": 1.0
+    },
+    {
+     "take": "charts",
+     "in": 2,
+     "speed": 1.0
+    }
    ],
-   "caps": [{"key": "hook-title", "t": 9.6, "d": 3.4, "style": "title"}]
+   "offset": [
+    -3.5,
+    0,
+    0.4
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2350,
+     "yaw": -10,
+     "pitch": 4
+    },
+    {
+     "t": 5.6,
+     "at": [
+      960,
+      540
+     ],
+     "width": 1990,
+     "yaw": 3,
+     "pitch": 1
+    }
+   ],
+   "caps": [
+    {
+     "key": "title",
+     "t": 0.35,
+     "d": 5.0,
+     "style": "title"
+    }
+   ]
   },
-  {"id": "ch-1", "kind": "chapter", "at": 11, "bars": 1, "num": "01", "key": "ch-1"},
   {
    "id": "compare",
-   "kind": "take_3d",
-   "take": "comparison",
-   "at": 12,
+   "kind": "stage",
+   "at": 10,
    "bars": 4,
-   "in": 1.8,
-   "speed": 1.55,
-   "tilt": -0.05,
-   "caps": [{"key": "compare", "t": 0.2, "d": 7.0}]
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "comparison",
+     "in": 1.6,
+     "speed": 1.6
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2080,
+     "yaw": -9,
+     "pitch": 4
+    },
+    {
+     "t": 3.4,
+     "at": [
+      930,
+      470
+     ],
+     "width": 1700,
+     "yaw": 3,
+     "pitch": 2
+    },
+    {
+     "t": 7.5,
+     "at": [
+      960,
+      500
+     ],
+     "width": 1820,
+     "yaw": 8,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "compare",
+     "t": 0.2,
+     "d": 7.0
+    }
+   ]
   },
   {
-   "id": "four-layers",
-   "kind": "layers_3d",
-   "take": "studio",
-   "at": 16,
+   "id": "forms",
+   "kind": "stage",
+   "at": 14,
+   "bars": 6,
+   "scene": "explode",
+   "sources": [
+    {
+     "take": "forms",
+     "in": 0,
+     "speed": 0.62
+    }
+   ],
+   "layout": "forms",
+   "lift": [
+    1.6,
+    9.0
+   ],
+   "parts": [
+    [
+     "forms-source-0",
+     1.0
+    ],
+    [
+     "forms-source-1",
+     1.7
+    ],
+    [
+     "forms-source-2",
+     1.0
+    ],
+    [
+     "forms-source-3",
+     0.6
+    ],
+    [
+     "forms-name",
+     0.9
+    ],
+    [
+     "forms-gamma",
+     1.5
+    ],
+    [
+     "forms-blend",
+     2.0
+    ],
+    [
+     "forms-throw",
+     1.2
+    ],
+    [
+     "forms-actions",
+     2.4
+    ],
+    [
+     "forms-output",
+     1.6
+    ],
+    [
+     "forms-details",
+     1.1
+    ],
+    [
+     "forms-surface",
+     0.8
+    ],
+    [
+     "forms-slider",
+     0.9
+    ],
+    [
+     "forms-size",
+     1.0
+    ]
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      480
+     ],
+     "width": 2060,
+     "yaw": -6,
+     "pitch": 3
+    },
+    {
+     "t": 3.4,
+     "at": [
+      930,
+      450
+     ],
+     "width": 1950,
+     "yaw": -30,
+     "pitch": 14
+    },
+    {
+     "t": 6.6,
+     "at": [
+      960,
+      470
+     ],
+     "width": 1900,
+     "yaw": 27,
+     "pitch": 10
+    },
+    {
+     "t": 9.4,
+     "at": [
+      960,
+      480
+     ],
+     "width": 2000,
+     "yaw": 6,
+     "pitch": 3
+    },
+    {
+     "t": 11.25,
+     "at": [
+      960,
+      480
+     ],
+     "width": 1960,
+     "yaw": 2,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "forms",
+     "t": 0.3,
+     "d": 10.5
+    }
+   ]
+  },
+  {
+   "id": "surface",
+   "kind": "stage",
+   "at": 20,
    "bars": 5,
-   "in": 2.0,
-   "speed": 1.1,
-   "caps": [{"key": "layers", "t": 0.2, "d": 8.9}]
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "forms",
+     "in": 3.4,
+     "speed": 0.75
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      520,
+      330
+     ],
+     "width": 1130,
+     "yaw": -12,
+     "pitch": 5
+    },
+    {
+     "t": 4.2,
+     "at": [
+      560,
+      340
+     ],
+     "width": 1180,
+     "yaw": -3,
+     "pitch": 3
+    },
+    {
+     "t": 5.4,
+     "at": [
+      930,
+      440
+     ],
+     "width": 1060,
+     "yaw": 8,
+     "pitch": 3
+    },
+    {
+     "t": 9.4,
+     "at": [
+      930,
+      440
+     ],
+     "width": 1180,
+     "yaw": 3,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "surface",
+     "t": 0.2,
+     "d": 8.8
+    }
+   ]
   },
   {
    "id": "worlds",
-   "kind": "take_3d",
-   "take": "worlds",
-   "at": 21,
-   "bars": 4,
-   "in": 0.0,
-   "speed": 1.5,
-   "tilt": 0.05,
-   "beat_flash": true,
-   "caps": [{"key": "worlds", "t": 0.2, "d": 7.0}]
+   "kind": "stage",
+   "at": 25,
+   "bars": 5,
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "worlds",
+     "in": 1.2,
+     "speed": 1.05
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2120,
+     "yaw": 14,
+     "pitch": 4
+    },
+    {
+     "t": 9.4,
+     "at": [
+      960,
+      540
+     ],
+     "width": 1880,
+     "yaw": -8,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "worlds",
+     "t": 0.2,
+     "d": 8.8
+    }
+   ]
+  },
+  {
+   "id": "layers",
+   "kind": "stage",
+   "at": 30,
+   "bars": 7,
+   "scene": "layers",
+   "sources": [
+    {
+     "take": "studio",
+     "in": 0.6,
+     "speed": 0.9
+    },
+    {
+     "take": "forms",
+     "in": 3.8,
+     "speed": 0.7
+    },
+    {
+     "take": "sprite",
+     "in": 0,
+     "speed": 0.7
+    },
+    {
+     "take": "glow",
+     "in": 10,
+     "speed": 1.4
+    }
+   ],
+   "spread": [
+    1.3,
+    10.6
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2100,
+     "yaw": 0,
+     "pitch": 2
+    },
+    {
+     "t": 3.6,
+     "at": [
+      960,
+      540
+     ],
+     "width": 3750,
+     "yaw": 4,
+     "pitch": 10
+    },
+    {
+     "t": 10.0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 3600,
+     "yaw": -7,
+     "pitch": 8
+    },
+    {
+     "t": 13.1,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2000,
+     "yaw": 0,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "layers",
+     "t": 0.3,
+     "d": 12.3
+    }
+   ]
   },
   {
    "id": "studio",
-   "kind": "take_3d",
-   "take": "studio",
-   "at": 25,
+   "kind": "stage",
+   "at": 37,
    "bars": 4,
-   "in": 3.5,
-   "speed": 1.4,
-   "tilt": -0.04,
-   "caps": [{"key": "studio", "t": 0.2, "d": 7.0}]
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "studio",
+     "in": 3.0,
+     "speed": 1.4
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      480
+     ],
+     "width": 1980,
+     "yaw": 10,
+     "pitch": 5
+    },
+    {
+     "t": 7.5,
+     "at": [
+      930,
+      470
+     ],
+     "width": 1720,
+     "yaw": -5,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "studio",
+     "t": 0.2,
+     "d": 7.0
+    }
+   ]
   },
-  {"id": "ch-2", "kind": "chapter", "at": 29, "bars": 1, "num": "02", "key": "ch-2"},
   {
    "id": "workspace",
-   "kind": "take_3d",
-   "take": "workspace",
-   "at": 30,
-   "bars": 6,
-   "in": 0.0,
-   "speed": 1.45,
-   "tilt": 0.05,
-   "caps": [{"key": "workspace", "t": 0.2, "d": 10.6}]
+   "kind": "stage",
+   "at": 41,
+   "bars": 4,
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "workspace",
+     "in": 0.6,
+     "speed": 1.9
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      760,
+      470
+     ],
+     "width": 1600,
+     "yaw": -14,
+     "pitch": 4
+    },
+    {
+     "t": 7.5,
+     "at": [
+      1080,
+      500
+     ],
+     "width": 1700,
+     "yaw": 8,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "workspace",
+     "t": 0.2,
+     "d": 7.0
+    }
+   ]
   },
   {
    "id": "timeline",
-   "kind": "take_3d",
-   "take": "timeline",
-   "at": 36,
-   "bars": 5,
-   "in": 0.0,
-   "speed": 1.25,
-   "tilt": -0.05,
-   "caps": [{"key": "timeline", "t": 0.2, "d": 8.8}]
-  },
-  {
-   "id": "node-editor",
-   "kind": "take_3d",
-   "take": "node-editor-final",
-   "at": 41,
-   "bars": 5,
-   "in": 0.0,
-   "speed": 1.02,
-   "tilt": 0.04,
-   "caps": [{"key": "node-editor", "t": 0.2, "d": 8.8}]
-  },
-  {
-   "id": "charts-ptz",
-   "kind": "split_dual",
-   "left": {"take": "charts", "in": 0.2, "speed": 1.5, "label": "Charts"},
-   "right": {"take": "ptz", "in": 0.5, "speed": 1.5, "label": "PTZ Capabilities"},
-   "at": 46,
-   "bars": 3,
-   "caps": [{"key": "charts-ptz", "t": 0.2, "d": 5.2}]
-  },
-  {"id": "ch-3", "kind": "chapter", "at": 49, "bars": 1, "num": "03", "key": "ch-3"},
-  {
-   "id": "stage-bridge",
-   "kind": "veo_bridge",
-   "clip": "clip_stage_bridge",
-   "inset_take": "show-live",
-   "at": 50,
-   "bars": 3,
-   "caps": [{"key": "stage-bridge", "t": 0.2, "d": 5.0, "style": "hero_tag"}]
-  },
-  {
-   "id": "show-mosaic",
-   "kind": "mosaic_3",
-   "takes": [
-    {"take": "show-live", "in": 0.0, "speed": 1.05, "label": "Live Cue GO"},
-    {"take": "show-surface", "in": 0.0, "speed": 1.05, "label": "Control Surface"},
-    {"take": "tilemap", "in": 2.4, "speed": 0.95, "label": "LED TileMap"}
-   ],
-   "at": 53,
+   "kind": "stage",
+   "at": 45,
    "bars": 6,
-   "caps": [{"key": "show-mosaic", "t": 0.2, "d": 10.6}]
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "timeline",
+     "in": 0,
+     "speed": 0.92
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      1060,
+      380
+     ],
+     "width": 1980,
+     "yaw": 12,
+     "pitch": 5
+    },
+    {
+     "t": 4.0,
+     "at": [
+      1000,
+      840
+     ],
+     "width": 1300,
+     "yaw": 4,
+     "pitch": 7
+    },
+    {
+     "t": 8.2,
+     "at": [
+      1240,
+      850
+     ],
+     "width": 1250,
+     "yaw": -9,
+     "pitch": 6
+    },
+    {
+     "t": 11.25,
+     "at": [
+      960,
+      560
+     ],
+     "width": 1960,
+     "yaw": -3,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "timeline",
+     "t": 0.3,
+     "d": 10.5
+    }
+   ]
   },
   {
-   "id": "glow-agent",
-   "kind": "take_3d",
-   "take": "glow",
-   "at": 59,
-   "bars": 5,
-   "in": 12.0,
-   "speed": 1.75,
-   "tilt": -0.04,
-   "glow_bloom": true,
-   "caps": [{"key": "glow-agent", "t": 0.2, "d": 8.8}]
+   "id": "nodes",
+   "kind": "stage",
+   "at": 51,
+   "bars": 6,
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "node-editor-final",
+     "in": 0,
+     "speed": 1.0
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      560,
+      520
+     ],
+     "width": 1250,
+     "yaw": -15,
+     "pitch": 6
+    },
+    {
+     "t": 4.2,
+     "at": [
+      760,
+      520
+     ],
+     "width": 1350,
+     "yaw": -4,
+     "pitch": 3
+    },
+    {
+     "t": 8.0,
+     "at": [
+      1040,
+      520
+     ],
+     "width": 1750,
+     "yaw": 9,
+     "pitch": 3
+    },
+    {
+     "t": 11.25,
+     "at": [
+      960,
+      540
+     ],
+     "width": 1960,
+     "yaw": 2,
+     "pitch": 1
+    }
+   ],
+   "caps": [
+    {
+     "key": "nodes",
+     "t": 0.3,
+     "d": 10.5
+    }
+   ]
   },
   {
-   "id": "workflow-ui",
-   "kind": "split_dual",
-   "left": {"take": "workflow", "in": 0.2, "speed": 1.6, "label": "StepBand & WaitCard"},
-   "right": {"take": "toasts", "in": 0.2, "speed": 1.4, "label": "Toasts"},
-   "at": 64,
+   "id": "data",
+   "kind": "stage",
+   "at": 57,
+   "bars": 4,
+   "scene": "pair",
+   "sources": [
+    {
+     "take": "charts",
+     "in": 0.6,
+     "speed": 1.2
+    },
+    {
+     "take": "ptz",
+     "in": 0.4,
+     "speed": 1.2
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 3784,
+     "yaw": -7,
+     "pitch": 6
+    },
+    {
+     "t": 3.4,
+     "at": [
+      540,
+      540
+     ],
+     "width": 2904,
+     "yaw": -4,
+     "pitch": 4
+    },
+    {
+     "t": 7.5,
+     "at": [
+      1400,
+      540
+     ],
+     "width": 2904,
+     "yaw": 6,
+     "pitch": 3
+    }
+   ],
+   "caps": [
+    {
+     "key": "data",
+     "t": 0.2,
+     "d": 7.0
+    }
+   ]
+  },
+  {
+   "id": "stage",
+   "kind": "stage",
+   "at": 61,
+   "bars": 7,
+   "scene": "stage",
+   "sources": [
+    {
+     "take": "show-live",
+     "in": 0,
+     "speed": 0.9
+    },
+    {
+     "take": "show-surface",
+     "in": 0,
+     "speed": 0.9
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      560
+     ],
+     "width": 3000,
+     "yaw": 0,
+     "pitch": -4
+    },
+    {
+     "t": 3.2,
+     "at": [
+      960,
+      470
+     ],
+     "width": 3500,
+     "yaw": -13,
+     "pitch": 1
+    },
+    {
+     "t": 8.0,
+     "at": [
+      960,
+      640
+     ],
+     "width": 2900,
+     "yaw": 10,
+     "pitch": 8
+    },
+    {
+     "t": 13.1,
+     "at": [
+      960,
+      500
+     ],
+     "width": 3700,
+     "yaw": 0,
+     "pitch": 2
+    }
+   ],
+   "caps": [
+    {
+     "key": "stage",
+     "t": 0.6,
+     "d": 11.8
+    }
+   ]
+  },
+  {
+   "id": "glow",
+   "kind": "stage",
+   "at": 68,
+   "bars": 6,
+   "scene": "hero",
+   "sources": [
+    {
+     "take": "glow",
+     "in": 17.2,
+     "speed": 2.0
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      560,
+      480
+     ],
+     "width": 1300,
+     "yaw": 14,
+     "pitch": 5
+    },
+    {
+     "t": 4.6,
+     "at": [
+      620,
+      460
+     ],
+     "width": 1420,
+     "yaw": 3,
+     "pitch": 3
+    },
+    {
+     "t": 6.6,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2050,
+     "yaw": -6,
+     "pitch": 2
+    },
+    {
+     "t": 11.25,
+     "at": [
+      960,
+      540
+     ],
+     "width": 1930,
+     "yaw": 0,
+     "pitch": 1
+    }
+   ],
+   "caps": [
+    {
+     "key": "glow",
+     "t": 0.2,
+     "d": 10.6
+    }
+   ]
+  },
+  {
+   "id": "progress",
+   "kind": "stage",
+   "at": 74,
    "bars": 3,
-   "caps": [{"key": "workflow-ui", "t": 0.2, "d": 5.2}]
+   "scene": "pair",
+   "sources": [
+    {
+     "take": "workflow",
+     "in": 0.4,
+     "speed": 0.55
+    },
+    {
+     "take": "toasts",
+     "in": 0.4,
+     "speed": 1.5
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      700,
+      540
+     ],
+     "width": 3080,
+     "yaw": 8,
+     "pitch": 5
+    },
+    {
+     "t": 5.6,
+     "at": [
+      1220,
+      540
+     ],
+     "width": 3080,
+     "yaw": -6,
+     "pitch": 3
+    }
+   ],
+   "caps": [
+    {
+     "key": "progress",
+     "t": 0.2,
+     "d": 5.2
+    }
+   ]
   },
   {
-   "id": "icons-sprite",
-   "kind": "split_dual",
-   "left": {"take": "icons", "in": 0.2, "speed": 1.5, "label": "321 Icons"},
-   "right": {"take": "sprite", "in": 0.3, "speed": 1.5, "label": "imkit::motion & Sprites"},
-   "at": 67,
+   "id": "icons",
+   "kind": "stage",
+   "at": 77,
    "bars": 3,
-   "caps": [{"key": "icons-sprite", "t": 0.2, "d": 5.2}]
+   "scene": "pair",
+   "sources": [
+    {
+     "take": "icons",
+     "in": 0.4,
+     "speed": 1.5
+    },
+    {
+     "take": "sprite",
+     "in": 0.6,
+     "speed": 1.4
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      1220,
+      540
+     ],
+     "width": 3080,
+     "yaw": -8,
+     "pitch": 5
+    },
+    {
+     "t": 5.6,
+     "at": [
+      700,
+      540
+     ],
+     "width": 3080,
+     "yaw": 6,
+     "pitch": 3
+    }
+   ],
+   "caps": [
+    {
+     "key": "icons",
+     "t": 0.2,
+     "d": 5.2
+    }
+   ]
   },
-  {"id": "ch-4", "kind": "chapter", "at": 70, "bars": 1, "num": "04", "key": "ch-4"},
   {
    "id": "code",
    "kind": "code",
-   "at": 71,
-   "bars": 7,
-   "inset": {"take": "hook", "in": 4.0, "speed": 0.85},
-   "caps": [{"key": "code", "t": 0.2, "d": 12.4}]
-  },
-  {
-   "id": "ownership",
-   "kind": "arch_kinetic",
-   "at": 78,
-   "bars": 7,
-   "inset": {"take": "hook", "in": 4.5, "speed": 1.2},
-   "caps": [{"key": "ownership", "t": 0.2, "d": 12.4}]
+   "at": 80,
+   "bars": 6,
+   "inset": {
+    "take": "hook",
+    "in": 5.4,
+    "speed": 0.44
+   },
+   "caps": []
   },
   {
    "id": "wall",
-   "kind": "card_wall_3d",
-   "clip": "clip_finale_bg",
-   "takes": [
-    "hook", "studio", "workspace", "timeline", "node-editor-final",
-    "show-live", "show-surface", "glow", "charts"
-   ],
-   "at": 85,
+   "kind": "stage",
+   "at": 86,
    "bars": 6,
-   "caps": [{"key": "wall", "t": 0.3, "d": 10.4}]
+   "scene": "wall",
+   "sources": [
+    {
+     "take": "worlds",
+     "in": 3,
+     "speed": 1.0
+    },
+    {
+     "take": "timeline",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "studio",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "show-live",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "comparison",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "node-editor-final",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "show-surface",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "forms",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "charts",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "glow",
+     "in": 11,
+     "speed": 1.0
+    },
+    {
+     "take": "tilemap",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "workspace",
+     "in": 2,
+     "speed": 1.0
+    },
+    {
+     "take": "ptz",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "toasts",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "sprite",
+     "in": 0,
+     "speed": 1.0
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 1980,
+     "yaw": 0,
+     "pitch": 1
+    },
+    {
+     "t": 1.2,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2150,
+     "yaw": 2,
+     "pitch": 1
+    },
+    {
+     "t": 6.8,
+     "at": [
+      960,
+      560
+     ],
+     "width": 8300,
+     "yaw": -9,
+     "pitch": 3
+    },
+    {
+     "t": 11.25,
+     "at": [
+      960,
+      540
+     ],
+     "width": 9400,
+     "yaw": 3,
+     "pitch": 1
+    }
+   ],
+   "caps": [
+    {
+     "key": "wall",
+     "t": 2.4,
+     "d": 8.4
+    }
+   ]
   },
   {
    "id": "outro",
-   "kind": "outro",
-   "clip": "clip_finale_bg",
-   "at": 91,
-   "bars": 6
+   "kind": "stage",
+   "at": 92,
+   "bars": 5,
+   "scene": "mark",
+   "sources": [
+    {
+     "take": "forms",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "node-editor-final",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "show-surface",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "timeline",
+     "in": 0,
+     "speed": 1.0
+    },
+    {
+     "take": "worlds",
+     "in": 3,
+     "speed": 1.0
+    },
+    {
+     "take": "charts",
+     "in": 0,
+     "speed": 1.0
+    }
+   ],
+   "offset": [
+    3.3,
+    0.8,
+    1.7
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2000,
+     "yaw": 5,
+     "pitch": 2
+    },
+    {
+     "t": 9.4,
+     "at": [
+      960,
+      540
+     ],
+     "width": 2250,
+     "yaw": -3,
+     "pitch": 1
+    }
+   ],
+   "end": true
   }
  ]
 }

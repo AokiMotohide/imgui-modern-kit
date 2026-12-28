@@ -28,6 +28,18 @@ The `imkit::video` timeline shows tracks and clips and reports edits as events. 
 
 Each frame repeats `ClipView::thumbnail`. Set `TimelineProvider::thumbnailAt(user, track, clip, sourceSeconds)` to supply a picture per frame: it receives the clip's source time at the centre of the frame (`sourceIn` plus the timeline offset times `speed`). A null texture falls back to `thumbnail`. Only visible frames are drawn, and at most 64 calls are made per clip and frame; the frames in between repeat the earlier picture.
 
+## Display options
+
+| `TimelineOptions` member | Effect |
+| --- | --- |
+| `showToolbar` | `false` hides the toolbar, including `toolbar.leading`, `toolbar.trailing` and Fit selection |
+| `visibleTrackControls` | Which per-track buttons appear; build the mask with `TrackControlBit` |
+| `showWaveformOptions` | Shows the stereo waveform and gain settings in the options popup |
+| `visibleSnapOptions` | Which snap settings appear: bit 0 is the frame grid, bits 1 to 6 the other snap kinds |
+| `wheelZoomWithAlt` | Alt + wheel, and the plain wheel over the ruler, zoom |
+
+`TimelineLabels` also translates `fitSelection`, `overviewTooltip`, `stereoWaveforms` and `waveformGain`. Ctrl + wheel zooms over both the tracks and the ruler.
+
 ## Event contract
 
 | Event | Target and fields |

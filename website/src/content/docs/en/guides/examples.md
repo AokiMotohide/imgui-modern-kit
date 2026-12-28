@@ -16,6 +16,7 @@ Three rules apply to every area:
 | I want to build | Header and target | Gallery page and source | Read |
 | --- | --- | --- | --- |
 | Settings rows, buttons, inputs | `<imkit/components.h>` · `imkit::imkit` | **Basic controls**, **Rows and palette** · `examples/gallery/gallery.cpp` | [Components](../../features/components/) |
+| Labelled fields, choice and section cards, alerts | `<imkit/components.h>` · `imkit::imkit` | **Forms and cards** · `examples/gallery/forms_page.cpp` | [Components](../../features/components/#forms-and-cards) |
 | A theme, brand colours, a custom look | `<imkit/theme.h>`, `<imkit/skin.h>` · `imkit::imkit` | **Theme Studio**, **Skins** · `examples/gallery/look_pages.cpp` | [Themes](../../features/themes/), [Make your own look](../../features/make-your-own-look/) |
 | Icons | `<imkit/icons.h>` · `imkit::imkit` | **Icons** · `examples/gallery/gallery.cpp` | [Icons](../../features/icons/) |
 | Charts: donut, bar, gauge, sparkline | `<imkit/charts.h>` · `imkit::imkit` | **Charts** · `examples/gallery/charts_page.cpp` | [Charts](../../features/charts/) |

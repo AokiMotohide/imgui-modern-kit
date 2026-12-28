@@ -72,6 +72,8 @@ SOURCES["v4.1-api"]=("reference/v4.1-api.md","reference/4.1追加API.md")
 PAGES["v4.1-api"]=("api/v4-1", "ImKit 4.1 API", "ImKit 4.1 API")
 SOURCES["v4.2-api"]=("reference/v4.2-api.md","reference/4.2追加API.md")
 PAGES["v4.2-api"]=("api/v4-2", "ImKit 4.2 API", "ImKit 4.2 API")
+SOURCES["v4.3-api"]=("reference/v4.3-api.md","reference/4.3追加API.md")
+PAGES["v4.3-api"]=("api/v4-3", "ImKit 4.3 API", "ImKit 4.3 API")
 SOURCES["migration-v4"]=("reference/migration-v4.md","reference/v4移行ガイド.md")
 PAGES["migration-v4"]=("platform/migration-v4", "Migrate from v3", "v3からの移行")
 

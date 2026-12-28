@@ -19,6 +19,7 @@ PAIRS: list[tuple[str, str]] = [
     ("reference/v4.0-api.md", "reference/4.0追加API.md"),
     ("reference/v4.1-api.md", "reference/4.1追加API.md"),
     ("reference/v4.2-api.md", "reference/4.2追加API.md"),
+    ("reference/v4.3-api.md", "reference/4.3追加API.md"),
     # getting-started
     ("getting-started/getting-started.md", "getting-started/導入ガイド.md"),
     ("getting-started/how-it-works.md", "getting-started/仕組みと設計思想.md"),

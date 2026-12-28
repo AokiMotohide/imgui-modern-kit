@@ -16,7 +16,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC_TO_TESTS: dict[str, list[str]] = {
     "src/accessibility.cpp": ["imkit_design_system_test"],
     "src/component_internal.cpp": ["imkit_design_system_test"],
-    "src/components.cpp": ["imkit_design_system_test"],
+    "src/components.cpp": ["imkit_design_system_test", "imkit_form_components_test"],
+    "src/components_layout.cpp": ["imkit_part_style_test", "imkit_form_components_test"],
     "src/draw_internal.cpp": ["imkit_theme_test", "imkit_decor_test"],
     "src/easing.cpp": ["imkit_motion_test", "imkit_motion_curve_api_compile"],
     "src/editor_canvas.cpp": ["imkit_editor_core_test", "imkit_workflow_test"],

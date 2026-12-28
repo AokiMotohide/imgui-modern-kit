@@ -14,6 +14,7 @@ A take is a scripted scene (kScenes in examples/gallery/main.cpp), so recording 
 each take into out/media/native/_new and compares a hash of the decoded frames with the one stored in takes.json: an
 unchanged take keeps its file (and its film chunks stay cached), a changed take replaces it and gets a new GIF.
 """
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse, json, shutil, subprocess
 
@@ -34,6 +35,7 @@ TAKES = {
     "show-live": ("imkit_gallery", "v4-show"),
     "show-surface": ("imkit_gallery", "v4-surface"),
     "charts": ("imkit_gallery", "v4-charts"),
+    "forms": ("imkit_gallery", "v4-forms"),
     "ptz": ("imkit_gallery", None),
     "tilemap": ("imkit_gallery", "v4-tilemap"),
     "sprite": ("imkit_gallery", "v4-sprites"),
@@ -56,12 +58,21 @@ def make_gif(movie: Path, dest: Path, seconds: float) -> None:
     """960x540 at 20 fps, at most GIF_BYTES; trades colours, then frame rate, before it gives up."""
     duration = min(seconds, GIF_SECONDS)
     speed = duration / seconds  # <1 speeds a long take up so the whole take fits
-    for colors, fps in [(128, 20), (96, 20), (64, 20), (48, 20), (64, 12)]:
-        base = f"setpts={speed:.9f}*PTS,fps={fps},scale=960:540:flags=lanczos"
-        graph = f"[0:v]{base},split[a][b];[a]palettegen=max_colors={colors}:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(movie), "-filter_complex", graph, "-t", f"{duration:.3f}", "-loop", "0", str(dest)], check=True)
-        if dest.stat().st_size <= GIF_BYTES:
-            return
+    # Two passes keep the frames out of memory, and the finished file replaces the old one only when it is complete.
+    part, palette = dest.with_suffix(".part.gif"), dest.with_suffix(".palette.png")
+    try:
+        for colors, fps in [(128, 20), (96, 20), (64, 20), (48, 20), (64, 12)]:
+            base = f"setpts={speed:.9f}*PTS,fps={fps},scale=960:540:flags=lanczos"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(movie), "-vf", f"{base},palettegen=max_colors={colors}:stats_mode=diff",
+                            "-frames:v", "1", "-update", "1", str(palette)], check=True)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(movie), "-i", str(palette), "-filter_complex",
+                            f"[0:v]{base}[a];[a][1:v]paletteuse=dither=none:diff_mode=rectangle", "-t", f"{duration:.3f}", "-loop", "0", str(part)], check=True)
+            if part.stat().st_size <= GIF_BYTES:
+                part.replace(dest)
+                return
+    finally:
+        part.unlink(missing_ok=True)
+        palette.unlink(missing_ok=True)
     raise RuntimeError(f"GIF exceeds 2 MiB even at 12 fps: {dest}")
 
 
@@ -97,6 +108,7 @@ def main() -> None:
     parser.add_argument("takes", nargs="*", metavar="take", help="one of: " + ", ".join(TAKES))
     parser.add_argument("--gif-only", action="store_true")
     parser.add_argument("--no-gif", action="store_true")
+    parser.add_argument("--jobs", type=int, default=2, help="takes recorded at the same time; each is its own process and steps frame by frame")
     parser.add_argument("--check", action="store_true", help="keep a new recording only if its pixels differ from the stored take")
     args = parser.parse_args()
     unknown = [take for take in args.takes if take not in TAKES]
@@ -108,15 +120,16 @@ def main() -> None:
     NATIVE.mkdir(parents=True, exist_ok=True)
     known = {entry["take"]: entry for entry in json.loads((NATIVE / "takes.json").read_text())} if (NATIVE / "takes.json").is_file() else {}
     changed, unchanged = [], []
-    for take in args.takes or list(TAKES):
+
+    def process(take: str) -> tuple[dict, bool]:
         _, gif = TAKES[take]
         movie = NATIVE / f"{take}.mkv"
         adopted = True
         if not args.gif_only:
-            folder = NATIVE / "_new" if args.check else NATIVE
+            folder = NATIVE / "_new" / take if args.check else NATIVE
             if args.check:
                 shutil.rmtree(folder, ignore_errors=True)
-                folder.mkdir()
+                folder.mkdir(parents=True)
             record(take, folder)
             if args.check:
                 fresh = pixel_hash(folder / f"{take}.mkv")
@@ -135,13 +148,23 @@ def main() -> None:
             if adopted or not dest.is_file():
                 make_gif(movie, dest, seconds)
             entry["gif"] = {"file": dest.name, "bytes": dest.stat().st_size}
-        known[take] = entry
-        (changed if adopted else unchanged).append(take)
         print(f"  {take}: {seconds:.2f}s, {frames} frames, {len(checks)} checks passed" + ("" if adopted else " (pixels unchanged)"), flush=True)
+        return entry, adopted
+
+    failed = []
+    with ThreadPoolExecutor(max(1, args.jobs)) as pool:
+        for take, job in [(take, pool.submit(process, take)) for take in args.takes or list(TAKES)]:
+            try:
+                known[take], adopted = job.result()
+                (changed if adopted else unchanged).append(take)
+            except Exception as error:  # Report every take before failing, so one broken script does not hide the rest.
+                failed.append(f"{take}: {error}")
     (NATIVE / "takes.json").write_text(json.dumps([known[take] for take in TAKES if take in known], indent=2) + "\n")
     if args.check:
         print(f"changed: {', '.join(changed) or 'none'}")
         print(f"unchanged: {', '.join(unchanged) or 'none'}")
+    if failed:
+        raise SystemExit("failed takes:\n  " + "\n  ".join(failed))
     print(f"free before={free // 1024 ** 2} MiB, after={shutil.disk_usage(ROOT).free // 1024 ** 2} MiB")
 
 

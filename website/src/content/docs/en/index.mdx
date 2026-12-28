@@ -35,6 +35,8 @@ import showCapture from '../../../../../docs/images/v4-show.gif';
 import showPoster from '../../../assets/captures/v4-show-poster.png';
 import glowCapture from '../../../../../docs/images/v4-glow.gif';
 import glowPoster from '../../../assets/captures/v4-glow-poster.png';
+import formsCapture from '../../../../../docs/images/v4-forms.gif';
+import formsPoster from '../../../assets/captures/v4-forms-poster.png';
 import compareCapture from '../../../../../docs/images/v4-compare.gif';
 import comparePoster from '../../../assets/captures/v4-compare-poster.png';
 
@@ -62,6 +64,7 @@ These clips were recorded from the bundled Gallery. Each starts as a still frame
   <CapturePlayer source={surfaceCapture} poster={surfacePoster} alt="A control surface with faders, knobs, keys and pictures." caption="Surface: lay out controls like a console" playLabel="Play" stopLabel="Stop" playingLabel="Playing" pausedLabel="Showing the still frame" reducedMotionLabel="Reduced motion is on. Playback is manual" />
   <CapturePlayer source={showCapture} poster={showPoster} alt="A cue list and clip launcher running a live show." caption="Show: cue list and clip launcher" playLabel="Play" stopLabel="Stop" playingLabel="Playing" pausedLabel="Showing the still frame" reducedMotionLabel="Reduced motion is on. Playback is manual" />
   <CapturePlayer source={glowCapture} poster={glowPoster} alt="Glow frame and ExternalControlIndicator pill framing a live session." caption="Glow frame: external & AI agent indicator" playLabel="Play" stopLabel="Stop" playingLabel="Playing" pausedLabel="Showing the still frame" reducedMotionLabel="Reduced motion is on. Playback is manual" />
+  <CapturePlayer source={formsCapture} poster={formsPoster} alt="Labelled fields and choice cards." caption="Forms and cards: labelled fields and cards" playLabel="Play" stopLabel="Stop" playingLabel="Playing" pausedLabel="Showing the still frame" reducedMotionLabel="Reduced motion is on. Playback is manual" />
   <CapturePlayer source={compareCapture} poster={comparePoster} alt="Plain Dear ImGui and ImKit editing the same values." caption="Before / After: the same values, side by side" playLabel="Play" stopLabel="Stop" playingLabel="Playing" pausedLabel="Showing the still frame" reducedMotionLabel="Reduced motion is on. Playback is manual" />
 </div>
 
@@ -71,7 +74,7 @@ These clips were recorded from the bundled Gallery. Each starts as a still frame
   <LinkCard title="Draw a first frame" description="Point ImKit at your Dear ImGui target, then call the theme and the controls." href="./getting-started/" />
   <LinkCard title="Build step by step" description="Tutorials for a settings screen, a node editor, a timeline and a custom component." href="./tutorials/first-app/" />
   <LinkCard title="Find a feature" description="Controls, themes, charts, workflow, editors and Show, with screens from the Gallery." href="./features/" />
-  <LinkCard title="Migrate to 4.x" description="Rebuild notes, 4.2/4.1 breaking changes and deprecated spellings." href="./platform/migration-v4/" />
+  <LinkCard title="Migrate to 4.x" description="Rebuild notes, 4.3/4.2/4.1 changes and deprecated spellings." href="./platform/migration-v4/" />
   <LinkCard title="Look up the API" description="Public declarations and call contracts." href="./api/" />
   <LinkCard title="GitHub repository" description="Source, releases and the Gallery." href="https://github.com/AokiMotohide/imgui-modern-kit" />
 </CardGrid>
@@ -80,11 +83,12 @@ These clips were recorded from the bundled Gallery. Each starts as a still frame
 
 | Version | What it holds |
 | --- | --- |
-| 4.2 (latest) | 4-layer customisation across 22 rebuilt parts, `ThemePreset::Classic` (14 themes), OKLCH zones & window roles, `DrawGlowFrame`, `ExternalControlIndicator`, `StepBand`, `TransferCurveEditor`, timeline filmstrips, and Dear ImGui-free `imkit::motion`. A rebuild is required. See the [4.2 additions](./api/v4-2/) and [migration guide](./platform/migration-v4/). |
+| 4.3 (latest) | Form and card components, flat surfaces and a rail-style slider as the new defaults, timeline display options and the Forms and cards Gallery page. A rebuild is required and the default look changes. See the [4.3 additions](./api/v4-3/) and [migration guide](./platform/migration-v4/). |
+| 4.2 (released) | 4-layer customisation across 22 rebuilt parts, `ThemePreset::Classic` (14 themes), OKLCH zones & window roles, `DrawGlowFrame`, `ExternalControlIndicator`, `StepBand`, `TransferCurveEditor`, timeline filmstrips, and Dear ImGui-free `imkit::motion`. A rebuild is required. See the [4.2 additions](./api/v4-2/) and [migration guide](./platform/migration-v4/). |
 | 4.1 (released) | A redesigned node editor, `show::TileMap`, adjustable control sizes, sprite playback and progress thumbs, and PTZ capabilities. A rebuild is required; only the node editor changes its default look. See the [4.1 additions](./api/v4-1/) and the [migration guide](./platform/migration-v4/). |
 | 4.0 (released) | A refreshed default look, brand themes built from four colours, skins, charts, PTZ control, range sliders and the `show` module. A rebuild is required. See the [4.0 additions](./api/v4-0/) and the [migration guide](./platform/migration-v4/). |
 
-[v4.2.0 SDK](https://github.com/AokiMotohide/imgui-modern-kit/releases/tag/v4.2.0)
+[v4.3.0 SDK](https://github.com/AokiMotohide/imgui-modern-kit/releases/tag/v4.3.0)
 
 ## Acknowledgements
 

@@ -87,6 +87,70 @@ void TestLayerPrecedence() {
     Check(!imkit::IsStyleRegistered("card-action"), "UnregisterStyle removes style");
 }
 
+void TestSmoothRectBorderGeometry() {
+    const ImVec2 minimum{10.f, 10.f};
+    const ImVec2 maximum{90.f, 40.f};
+
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({0, 0});
+    ImGui::SetNextWindowSize({200, 120});
+    ImGui::Begin("SmoothRectGeometry", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoMove);
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+
+    const auto CheckFringe = [&](float radius, float thickness, const char *text) {
+        const int first = draw->VtxBuffer.Size;
+        imkit::DrawSmoothRectBorder(draw, minimum, maximum, IM_COL32(255, 255, 255, 255), radius, thickness);
+        bool within = draw->VtxBuffer.Size > first;
+        for (int i = first; i < draw->VtxBuffer.Size; ++i) {
+            const ImVec2 p = draw->VtxBuffer[i].pos;
+            // AA stroke vertices can reach at most one pixel beyond the rectangle on every side.
+            if (p.x < minimum.x - 1.01f || p.x > maximum.x + 1.01f || p.y < minimum.y - 1.01f ||
+                p.y > maximum.y + 1.01f)
+                within = false;
+        }
+        Check(within, text);
+    };
+    CheckFringe(8.f, 1.f, "Smooth rect border stays within the AA fringe (1 px)");
+    CheckFringe(8.f, 1.5f, "Smooth rect border stays within the AA fringe (1.5 px)");
+    CheckFringe(8.f, 2.f, "Smooth rect border stays within the AA fringe (2 px)");
+
+    // A box whose corners meet has no straight edges; the stroke must stay an even ring, without spikes at the joins.
+    for (const float size : {18.f, 27.f, 27.4f, 40.f}) {
+        const ImVec2 lo{100.f, 50.f}, hi{lo.x + size, lo.y + size};
+        const ImVec2 centre{lo.x + size * .5f, lo.y + size * .5f};
+        const int start = draw->VtxBuffer.Size;
+        imkit::DrawSmoothRectBorder(draw, lo, hi, IM_COL32(255, 255, 255, 255), size * .5f, 3.f);
+        float nearest = size, farthest = 0.f;
+        for (int i = start; i < draw->VtxBuffer.Size; ++i) {
+            const ImVec2 p = draw->VtxBuffer[i].pos;
+            const float distance = std::hypot(p.x - centre.x, p.y - centre.y);
+            nearest = std::fmin(nearest, distance);
+            farthest = std::fmax(farthest, distance);
+        }
+        Check(nearest > size * .5f - 3.f - 1.3f && farthest < size * .5f + 1.3f,
+              "Smooth rect border without straight edges is an even ring");
+    }
+
+    // The square fallback relies on the closing segment for its left edge; all four sides must stroke.
+    const int first = draw->VtxBuffer.Size;
+    imkit::DrawSmoothRectBorder(draw, minimum, maximum, IM_COL32(255, 255, 255, 255), 0.f, 1.f);
+    bool left = false, right = false, top = false, bottom = false;
+    for (int i = first; i < draw->VtxBuffer.Size; ++i) {
+        const ImVec2 p = draw->VtxBuffer[i].pos;
+        left |= p.x < minimum.x;
+        right |= p.x > maximum.x;
+        top |= p.y < minimum.y;
+        bottom |= p.y > maximum.y;
+    }
+    Check(draw->VtxBuffer.Size > first && left && right && top && bottom,
+          "Square smooth rect border strokes all four edges");
+
+    ImGui::End();
+    ImGui::EndFrame();
+}
+
 void TestWidgetsAndPrimitivesSmoke() {
     auto DrawPass = [](imkit::ThemePreset preset) {
         const auto theme = imkit::MakeTheme(preset);
@@ -137,6 +201,94 @@ void TestWidgetsAndPrimitivesSmoke() {
             Check(res.id != 0, "Interact allocates an item ID");
             const float anim = imkit::AnimatePart(res.id, 1.f);
             Check(anim >= 0.f && anim <= 1.f, "AnimatePart stays in 0..1");
+            if (imkit::BeginSectionCard("sec", "Section", "Description", imkit::ComponentOptions{&theme})) {
+                imkit::LabeledSliderFloat("Gamma", &sliderVal, 0.5f, 3.0f, "0.5 - 3.0");
+                imkit::ChoiceCardOptions cardOpts;
+                cardOpts.subtitle = "Direct capture";
+                cardOpts.trailingText = "1.80";
+                cardOpts.dotColor = {0.3f, 0.7f, 1.0f, 1.0f};
+                cardOpts.selected = true;
+                cardOpts.components = imkit::ComponentOptions{&theme};
+                imkit::ChoiceCard("pj0", "PJ0", cardOpts);
+                const imkit::ActionRowItem rowItems[] = {{"Back"}, {"Next", imkit::ActionVariant::Primary}};
+                imkit::ActionButtonRow("row", rowItems, imkit::ComponentOptions{&theme});
+
+                // Nested SectionCard + BeginTable safety, typography helpers, ControlSize, and new form widgets.
+                imkit::SectionHeader("Header", "Subtitle");
+                imkit::TextTitle("Title");
+                imkit::TextHeading("Heading");
+                imkit::TextLabel("Label");
+                imkit::TextCaption("Caption");
+                imkit::KeyValueRow("Resolution", "1920 x 1080", true);
+                imkit::StatusPill("pill", "OK", imkit::StatusKind::Success);
+                imkit::SettingToggleRow("Enable", &flag, "Hint text");
+                imkit::LabeledCombo("Choice", &comboIdx, items, "Combo hint");
+
+                imkit::ComponentOptions smOpts{&theme};
+                smOpts.size = imkit::ControlSize::Sm;
+                imkit::ActionButton("SmBtn", imkit::ActionVariant::Secondary, {}, smOpts);
+                const float smH = ImGui::GetItemRectSize().y;
+
+                imkit::ComponentOptions mdOpts{&theme};
+                mdOpts.size = imkit::ControlSize::Md;
+                imkit::ActionButton("MdBtn", imkit::ActionVariant::Secondary, {}, mdOpts);
+                const float mdH = ImGui::GetItemRectSize().y;
+
+                imkit::ComponentOptions lgOpts{&theme};
+                lgOpts.size = imkit::ControlSize::Lg;
+                imkit::ActionButton("LgBtn", imkit::ActionVariant::Primary, {}, lgOpts);
+                const float lgH = ImGui::GetItemRectSize().y;
+                Check(smH < mdH && mdH < lgH, "ControlSize Sm < Md < Lg");
+
+                // New Flat form controls, Icon-integrated buttons, CollapsibleSectionCard, and AlertBanner
+                static float dragFloatVal = 1.35f;
+                static char inputBuf[64] = "Main";
+                static char searchBuf[32] = "";
+                imkit::LabeledDragFloat("Throw Ratio", &dragFloatVal, 0.01f, 0.5f, 4.0f, "x", "%.3f", "Optical range", imkit::ComponentOptions{&theme});
+                imkit::LabeledInputText("Name", inputBuf, sizeof(inputBuf), "Enter name", "Display label", 0, imkit::ComponentOptions{&theme});
+                imkit::LabeledColorEdit4("Tint", col, 0, nullptr, imkit::ComponentOptions{&theme});
+                imkit::LabeledSearchableCombo("Preset", &comboIdx, items, searchBuf, sizeof(searchBuf), "Filter presets", imkit::ComponentOptions{&theme});
+
+                imkit::IconAtlas btnIcons;
+                for (int px : imkit::IconPixelSizes)
+                    btnIcons.SetTexture(px, ImTextureRef(static_cast<ImTextureID>(1)));
+                imkit::ActionButton("IconSm", &btnIcons, imkit::IconId::Add, imkit::ActionVariant::Primary, {}, smOpts);
+                const float iconSmH = ImGui::GetItemRectSize().y;
+                imkit::ActionButton("IconMd", &btnIcons, imkit::IconId::Add, imkit::ActionVariant::Secondary, {}, mdOpts);
+                const float iconMdH = ImGui::GetItemRectSize().y;
+                imkit::ActionButton("IconLg", &btnIcons, imkit::IconId::Add, imkit::ActionVariant::Primary, {}, lgOpts);
+                const float iconLgH = ImGui::GetItemRectSize().y;
+                Check(iconSmH < iconMdH && iconMdH < iconLgH, "Icon ActionButton ControlSize Sm < Md < Lg");
+                imkit::CompactIconButton("compact-add", btnIcons, imkit::IconId::Add, "Add", imkit::ActionVariant::Ghost, smOpts);
+
+                static bool collOpenClosed = false;
+                if (imkit::BeginCollapsibleSectionCard("coll-closed", "Closed Card", &collOpenClosed, "Subtitle", &btnIcons, imkit::IconId::Settings, imkit::ComponentOptions{&theme})) {
+                    Check(false, "Closed CollapsibleSectionCard must return false");
+                    imkit::EndCollapsibleSectionCard();
+                }
+                static bool collOpenOpen = true;
+                if (imkit::BeginCollapsibleSectionCard("coll-open", "Open Card", &collOpenOpen, "Subtitle", &btnIcons, imkit::IconId::Settings, imkit::ComponentOptions{&theme})) {
+                    imkit::TextCaption("Inside collapsible card", imkit::ComponentOptions{&theme});
+                    imkit::EndCollapsibleSectionCard();
+                }
+
+                imkit::AlertBanner("alert-warn", "Out of range", imkit::StatusKind::Warning, "Warning", imkit::ComponentOptions{&theme});
+                imkit::AlertBanner("alert-err", "Failed", imkit::StatusKind::Error, nullptr, imkit::ComponentOptions{&theme});
+                imkit::AlertBanner("alert-ok", "Ready", imkit::StatusKind::Success, nullptr, imkit::ComponentOptions{&theme});
+
+                if (imkit::BeginSectionCard("nested-sec", "Nested", nullptr, imkit::ComponentOptions{&theme})) {
+                    if (ImGui::BeginTable("##nested-tbl", 2)) {
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex(0);
+                        imkit::TextLabel("A");
+                        ImGui::TableSetColumnIndex(1);
+                        imkit::TextCaption("B");
+                        ImGui::EndTable();
+                    }
+                    imkit::EndSectionCard();
+                }
+                imkit::EndSectionCard();
+            }
         }
         imkit::End();
         auto mutableTheme = theme;
@@ -166,6 +318,7 @@ int main() {
 
     TestParsingAndNames();
     TestLayerPrecedence();
+    TestSmoothRectBorderGeometry();
     TestWidgetsAndPrimitivesSmoke();
 
     ImGui::DestroyContext(context);

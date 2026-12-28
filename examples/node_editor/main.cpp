@@ -1,4 +1,5 @@
 #include <imkit/node_editor.h>
+#include <imkit/widgets.h>
 #include <GLFW/glfw3.h>
 #include <imgui_impl_glfw.h>
 #ifdef IMKIT_NODE_EDITOR_METAL
@@ -769,7 +770,9 @@ struct Demo {
                     ImGui::TextWrapped("This note belongs to the host. Group nodes to move them together.");
                     return;
                 }
-                ImGui::SliderFloat("##value", &n->value, 0, 1);
+                imkit::SliderStyle nodeSlider;
+                nodeSlider.look = imkit::SliderLook::Fill;
+                imkit::SliderFloat("##value", &n->value, 0.f, 1.f, "%.3f", 0, nodeSlider);
                 if (ImGui::IsItemHovered())
                     ImGui::SetTooltip("Value");
                 for (auto &pin : frame.graph.pins)

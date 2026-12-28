@@ -13,6 +13,7 @@
 #include "toast_page.h"
 #include "glow_page.h"
 #include "charts_page.h"
+#include "forms_page.h"
 #include "ptz_page.h"
 #include "show_pages.h"
 #include "look_pages.h"
@@ -48,6 +49,7 @@ struct GalleryState {
     ToastPage toasts;
     GlowPage glow;
     ChartsPage charts;
+    FormsPage forms;
     PtzPage ptz;
     ShowPages show;
     LookPages look;

@@ -435,7 +435,10 @@ void BenchmarkEditors(Host &h,const std::filesystem::path &out) {
         const auto startTick=clip.start,originalDuration=clip.duration;
         const float left=s.timeline.view.min.x+s.timeline.headerWidth;
         ImVec2 start{left+100,s.timeline.view.min.y+25};
-        if (operation==4) start.x=left+float(editor::Seconds(clip.duration)*s.timeline.canvas.scale.x)-3;
+        if (operation==4) {
+            start.x=left+float(editor::Seconds(clip.duration)*s.timeline.canvas.scale.x)-3;
+            start.y+=11; // Below the transition handle, which takes the top of the edge.
+        }
         if (operation==5) {
             if (clip.keys.empty()) throw std::runtime_error("benchmark requires inline clip keys");
             start.x=left+float(editor::Seconds(clip.keys[clip.keys.size()/2].tick)*s.timeline.canvas.scale.x);

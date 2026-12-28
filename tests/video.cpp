@@ -297,17 +297,19 @@ int main() {
     layoutFixture.tracks[0].expanded=false;
     check(video::TrackExtent(layoutFixture.tracks[0])==32,"collapsed row has compact extent");
     layoutFixture.tracks[0].expanded=true;
-    float sourceX=timeline.view.min.x+4;
+    // Track controls sit one text line below the row top, with their own compact 4 px padding and 4 px gaps.
+    const float controlY=timeline.view.min.y+ImGui::GetFontSize()+8+ImGui::GetFontSize()*.5f;
+    float sourceX=timeline.view.min.x+6;
     for (const char *label:{"V","M","S","L","R","T"})
-        sourceX+=ImGui::CalcTextSize(label).x+ImGui::GetStyle().FramePadding.x*2+2;
-    clickTrack({sourceX+5,timeline.view.min.y+35});
+        sourceX+=ImGui::CalcTextSize(label).x+4*2+4;
+    clickTrack({sourceX+5,controlY});
     check(full.count==2 && full.Events()[1].proposed.x==static_cast<double>(video::TrackControl::Source) &&
               full.Events()[1].proposed.y==1,"source patch button emits a distinct control");
     timeline.trackLabels.controls="\xe6\x93\x8d\xe4\xbd\x9c"; // Host UTF-8 menu label.
     timeline.headerWidth=100;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     full.Clear();frame(full);
-    clickTrack({timeline.view.min.x+15,timeline.view.min.y+35});
+    clickTrack({timeline.view.min.x+15,controlY});
     full.Clear();
     io.AddKeyEvent(ImGuiKey_DownArrow,true);frame(full);
     io.AddKeyEvent(ImGuiKey_DownArrow,false);frame(full);

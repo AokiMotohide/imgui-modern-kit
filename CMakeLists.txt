@@ -3,7 +3,7 @@ if(POLICY CMP0141)
     cmake_policy(SET CMP0141 NEW)
 endif()
 
-project(imgui-modern-kit VERSION 4.2.0 LANGUAGES CXX)
+project(imgui-modern-kit VERSION 4.3.0 LANGUAGES CXX)
 
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     set(IMKIT_IS_TOP_LEVEL ON)
@@ -78,7 +78,7 @@ target_compile_options(imkit_motion PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 target_compile_options(imkit_motion PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/pathmap:${CMAKE_CURRENT_SOURCE_DIR}=imkit>")
 target_compile_options(imkit_motion PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/experimental:deterministic>)
 
-add_library(imkit STATIC src/part_style.cpp src/widgets.cpp src/widgets_controls.cpp src/widgets_containers.cpp src/theme.cpp src/theme_text.cpp src/decor.cpp src/motion.cpp src/components.cpp src/component_internal.cpp src/draw_internal.cpp src/icons.cpp src/icons_data.cpp src/accessibility.cpp src/patterns.cpp src/workflow.cpp src/toast.cpp src/charts.cpp src/range_slider.cpp src/transfer_curve.cpp src/ptz.cpp src/shell.cpp src/window_frame.cpp)
+add_library(imkit STATIC src/part_style.cpp src/widgets.cpp src/widgets_controls.cpp src/widgets_containers.cpp src/theme.cpp src/theme_text.cpp src/decor.cpp src/motion.cpp src/components.cpp src/components_layout.cpp src/component_internal.cpp src/draw_internal.cpp src/icons.cpp src/icons_data.cpp src/accessibility.cpp src/patterns.cpp src/workflow.cpp src/toast.cpp src/charts.cpp src/range_slider.cpp src/transfer_curve.cpp src/ptz.cpp src/shell.cpp src/window_frame.cpp)
 add_library(imkit::imkit ALIAS imkit)
 
 target_compile_features(imkit PUBLIC cxx_std_20)
@@ -289,6 +289,7 @@ if(IMKIT_BUILD_GALLERY)
         examples/gallery/toast_page.cpp
         examples/gallery/glow_page.cpp
         examples/gallery/charts_page.cpp
+        examples/gallery/forms_page.cpp
         examples/gallery/ptz_page.cpp
         examples/gallery/show_pages.cpp
         examples/gallery/show_live_page.cpp
@@ -486,6 +487,9 @@ if(IMKIT_BUILD_TESTS)
     add_executable(imkit_part_style_test tests/part_style.cpp)
     target_link_libraries(imkit_part_style_test PRIVATE imkit::imkit)
     add_test(NAME imkit.part_style COMMAND imkit_part_style_test)
+    add_executable(imkit_form_components_test tests/form_components.cpp examples/gallery/allocation_probe.cpp)
+    target_link_libraries(imkit_form_components_test PRIVATE imkit::imkit)
+    add_test(NAME imkit.form_components COMMAND imkit_form_components_test)
     add_executable(imkit_transfer_curve_test tests/transfer_curve.cpp)
     target_link_libraries(imkit_transfer_curve_test PRIVATE imkit::imkit)
     add_test(NAME imkit.transfer_curve COMMAND imkit_transfer_curve_test)
@@ -518,7 +522,7 @@ if(IMKIT_BUILD_TESTS)
         imkit_editor_core_test imkit_video_test imkit_cg_test imkit_editor_api_compile
         imkit_icons_test imkit_api_compile
         imkit_window_frame_test imkit_window_frame_api_compile
-        imkit_theme_test imkit_part_style_test imkit_transfer_curve_test
+        imkit_theme_test imkit_part_style_test imkit_form_components_test imkit_transfer_curve_test
         imkit_decor_test imkit_motion_test imkit_motion_curve_api_compile
         imkit_context_smoke
     )
@@ -543,7 +547,7 @@ if(IMKIT_BUILD_TESTS)
             imkit_show_surface_test imkit_show_image_test imkit_show_led_test
             imkit_workflow_test imkit_design_system_test imkit_editor_core_test
             imkit_video_test imkit_cg_test imkit_icons_test imkit_window_frame_test
-            imkit_theme_test imkit_part_style_test imkit_transfer_curve_test
+            imkit_theme_test imkit_part_style_test imkit_form_components_test imkit_transfer_curve_test
             imkit_decor_test imkit_motion_test imkit_context_smoke
         )
         foreach(_t IN LISTS _imkit_pch_unit_tests)

@@ -241,18 +241,30 @@ void PinRow(EditorFrame &f, PinId id, PinRowOptions options) {
     bool showValue = detail && pin->kind == PinKind::Input && options.value.kind != ValueKind::None &&
                      (!connected || !options.hideConnectedValue);
     float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
-    float labelWidth = showValue ? width * .43f : width;
-    ImGui::Selectable("##label", false, ImGuiSelectableFlags_None, {labelWidth, rowHeight});
-    auto *dl = ImGui::GetWindowDrawList();
-    dl->PushClipRect(start, {start.x + labelWidth, start.y + rowHeight}, true);
     auto label = std::string(pin->label);
     if (pin->capabilities.required)
         label += " *";
+    const float textW = ImGui::CalcTextSize(label.c_str()).x;
+    const float gap = ImGui::GetStyle().ItemSpacing.x;
+    float labelWidth = width;
+    if (showValue) {
+        const float minValueW = options.value.kind == ValueKind::Color || options.value.kind == ValueKind::Boolean
+                                    ? rowHeight + 4.f
+                                : options.value.kind == ValueKind::Vector
+                                    ? std::max(width * .56f, ImGui::GetFontSize() * 6.5f)
+                                    : std::max(width * .48f, ImGui::GetFontSize() * 4.5f);
+        const float maxLabelW = std::max(24.f, width - minValueW - gap);
+        const float preferredMin =
+            options.value.kind == ValueKind::Float ? std::min(width * .42f, maxLabelW) : std::min(width * .34f, maxLabelW);
+        labelWidth = std::clamp(textW + 4.f, preferredMin, maxLabelW);
+    }
+    ImGui::Selectable("##label", false, ImGuiSelectableFlags_None, {labelWidth, rowHeight});
+    auto *dl = ImGui::GetWindowDrawList();
     float x = pin->kind == PinKind::Output
-                  ? std::max(start.x, start.x + labelWidth - ImGui::CalcTextSize(label.c_str()).x)
+                  ? std::max(start.x, start.x + labelWidth - textW)
                   : start.x;
-    dl->AddText({x, start.y + (rowHeight - ImGui::GetFontSize()) * .5f}, Color(f.style.text), label.c_str());
-    dl->PopClipRect();
+    DrawEllipsisText(dl, {x, start.y + (rowHeight - ImGui::GetFontSize()) * .5f}, labelWidth, Color(f.style.text),
+                     label);
     if (ImGui::IsItemHovered()) {
         for (auto &type : f.graph.socketTypes)
             if (type.id == pin->type)
@@ -283,9 +295,13 @@ void PinRow(EditorFrame &f, PinId id, PinRowOptions options) {
         case ValueKind::Color:
             changed = ImGui::ColorEdit4("##value", value.number.data(), ImGuiColorEditFlags_NoInputs);
             break;
-        case ValueKind::Float:
-            changed = imkit::SliderFloat("##value", value.number.data(), options.minimum, options.maximum);
+        case ValueKind::Float: {
+            imkit::SliderStyle sliderStyle;
+            sliderStyle.look = imkit::SliderLook::Fill;
+            changed = imkit::SliderFloat("##value", value.number.data(), options.minimum, options.maximum, "%.3f", 0,
+                                         sliderStyle);
             break;
+        }
         case ValueKind::Vector: {
             auto padding = ImGui::GetStyle().FramePadding;
             padding.x = std::min(padding.x, 2.f * float(s.zoom));

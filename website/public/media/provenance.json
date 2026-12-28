@@ -1,6 +1,6 @@
 {
-  "edition": "4.2",
-  "license": "MIT; repository font and icon notices retained",
+  "edition": "4.3",
+  "license": "Pictures and music: MIT. The narration is not covered by the MIT license; see narration.",
   "duration": 180,
   "fps": 60,
   "resolution": [
@@ -11,40 +11,44 @@
     "ja",
     "en"
   ],
-  "shots": 23,
+  "shots": 19,
   "music": {
-    "title": "ImKit 4.2 Original Score",
-    "model": "procedural-numpy-96bar",
+    "title": "ImKit original score",
+    "source": "tools/media/music.py (synthesized with numpy)",
     "bpm": 128,
     "bars": 96,
-    "license": "Original repository instrumental score; MIT",
-    "use": "Synthesized 96-bar 128 BPM electronic score mixed with automated voice-ducking (-9 dB) and recorded click/cut/laser SFX."
+    "license": "MIT"
   },
   "narration": {
-    "model": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts / gemini-3.1-flash-tts-preview",
-    "voices": {
-      "ja": "Aoede",
-      "en": "Charon"
+    "ja": {
+      "credit": "VOICEVOX:九州そら",
+      "engine": "VOICEVOX Engine 0.27.0",
+      "terms": [
+        "https://voicevox.hiroshiba.jp/term/",
+        "https://zunko.jp/con_ongen_kiyaku.html"
+      ],
+      "note": "Synthesized speech. Reuse of the voice track is subject to these terms and needs the credit."
+    },
+    "en": {
+      "credit": "Kokoro-82M (af_heart)",
+      "engine": "Kokoro-82M v1.0",
+      "license": "Apache-2.0",
+      "note": "Synthesized speech."
     },
     "lines_per_language": 19
   },
-  "cinematic_backdrops": {
-    "video_model": "procedural-3d-parallax",
-    "image_model": "procedural-4k-supersampled-studio-art",
-    "review_model": "antigravity-multimodal-director"
-  },
-  "fonts": "Inter and Noto Sans JP (SIL OFL), rasterized only; no font binaries are redistributed",
-  "visuals": "Every UI screen is recorded from the native Gallery and Node Editor OpenGL backbuffers through public Dear ImGui IO, composed with 3D perspective motion graphics and layered studio backdrops.",
+  "fonts": "Inter and Noto Sans JP (SIL OFL), rasterized only",
+  "visuals": "Every interface is recorded from the native Gallery and Node Editor back buffers through public Dear ImGui input, then placed in 3D with Blender (EEVEE).",
   "scripts": [
     "tools/media/capture.py",
-    "tools/media/generate_gemini_assets.py",
+    "tools/media/stage.py",
     "tools/media/film.py",
-    "tools/media/music.py",
-    "examples/gallery/main.cpp (CaptureMotion)"
+    "tools/media/narration.py",
+    "tools/media/music.py"
   ],
   "validate": "tools/media/verify.py",
   "sha256": {
-    "ja": "5bdd04dc80e4c1e376ca1083f0b428bcc45173985a328007e80b5b9fbdba107e",
-    "en": "49c4d46edf00bfb5253c347db84f84929770cdb97f2988212997e57ed9979fc9"
+    "ja": "e86d35a8eadcaf5b28a7bc01c2705af11495a91a81cef7a3879cd6640f3fa661",
+    "en": "e0859c679920992c43d410137f6d7a40909c0d021e1e2c524eadbe217a53dec0"
   }
 }

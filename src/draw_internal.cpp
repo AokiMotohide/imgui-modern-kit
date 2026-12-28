@@ -1,6 +1,8 @@
 #include "draw_internal.h"
+#include "imgui_internal_compat.h"
 #include <imkit/theme.h>
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 
 namespace imkit::detail {
@@ -168,16 +170,30 @@ void PathSmoothRect(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius) {
         draw->PathRect(a, b);
         return;
     }
-    const float c = k * (.62f / 1.28f); // Control handle length: 0.62 r for the full reach.
-    draw->PathLineTo({a.x + k, a.y});
-    draw->PathLineTo({b.x - k, a.y});
-    draw->PathBezierCubicCurveTo({b.x - k + c, a.y}, {b.x, a.y + k - c}, {b.x, a.y + k});
-    draw->PathLineTo({b.x, b.y - k});
-    draw->PathBezierCubicCurveTo({b.x, b.y - k + c}, {b.x - k + c, b.y}, {b.x - k, b.y});
-    draw->PathLineTo({a.x + k, b.y});
-    draw->PathBezierCubicCurveTo({a.x + k - c, b.y}, {a.x, b.y - k + c}, {a.x, b.y - k});
-    draw->PathLineTo({a.x, a.y + k});
+    // Control handle length: 0.62 r for the full reach. When the rectangle leaves less room than that, the corner turns into
+    // a circular arc (0.5523 of the reach) instead of a flattened diamond.
+    const float full = std::clamp((k / std::max(radius, .001f) - 1.f) / .28f, 0.f, 1.f);
+    const float c = k * (.5523f + (.62f / 1.28f - .5523f) * full);
+    // A side without a straight part repeats a point, and a stroke turns that into a spike. Skip those points.
+    const auto near = [](ImVec2 p, ImVec2 q) { return std::fabs(p.x - q.x) + std::fabs(p.y - q.y) < .1f; };
+    const int first = draw->_Path.Size;
+    const auto line = [&](ImVec2 p) {
+        if (draw->_Path.Size == first || !near(draw->_Path.back(), p))
+            draw->PathLineTo(p);
+    };
+    // Mirror ImDrawList::PathRect: emit an open chain whose closing segment is the left straight
+    // edge. Returning to the first point instead (as an explicit final curve) makes PathStroke's
+    // closing segment zero-length, which doubles the stroke normal at the seam on the top edge.
+    line({a.x, a.y + k});
     draw->PathBezierCubicCurveTo({a.x, a.y + k - c}, {a.x + k - c, a.y}, {a.x + k, a.y});
+    line({b.x - k, a.y});
+    draw->PathBezierCubicCurveTo({b.x - k + c, a.y}, {b.x, a.y + k - c}, {b.x, a.y + k});
+    line({b.x, b.y - k});
+    draw->PathBezierCubicCurveTo({b.x, b.y - k + c}, {b.x - k + c, b.y}, {b.x - k, b.y});
+    line({a.x + k, b.y});
+    draw->PathBezierCubicCurveTo({a.x + k - c, b.y}, {a.x, b.y - k + c}, {a.x, b.y - k});
+    if (draw->_Path.Size - first > 2 && near(draw->_Path.back(), draw->_Path[first]))
+        draw->_Path.pop_back();
 }
 
 void AddSmoothRectFilled(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float radius) {
@@ -196,6 +212,78 @@ void AddSmoothRect(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float radi
     draw->PathStroke(color, ImDrawFlags_Closed, thickness);
 }
 
+void AddSmoothRectGradient(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 colTop, ImU32 colBottom, float radius) {
+    if (((colTop | colBottom) & IM_COL32_A_MASK) == 0 || b.x <= a.x || b.y <= a.y)
+        return;
+    const int vtxStart = draw->VtxBuffer.Size;
+    AddSmoothRectFilled(draw, a, b, colTop, radius);
+    const float span = b.y - a.y;
+    if (span <= 0.f || colTop == colBottom)
+        return;
+    const ImVec4 top = ImGui::ColorConvertU32ToFloat4(colTop);
+    const ImVec4 bot = ImGui::ColorConvertU32ToFloat4(colBottom);
+    for (int i = vtxStart; i < draw->VtxBuffer.Size; ++i) {
+        ImDrawVert& v = draw->VtxBuffer[i];
+        const float t = std::clamp((v.pos.y - a.y) / span, 0.f, 1.f);
+        v.col = ImGui::ColorConvertFloat4ToU32(MixColor(top, bot, t));
+    }
+}
+
+void AddTopSpecular(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius, float alpha) {
+    if (alpha <= 0.005f || (b.x - a.x) <= radius * 1.4f + 4.f)
+        return;
+    const float inset = std::max(2.f, radius * .65f);
+    draw->AddLine({a.x + inset, a.y + 1.f}, {b.x - inset, a.y + 1.f},
+                  ImGui::ColorConvertFloat4ToU32({1.f, 1.f, 1.f, std::clamp(alpha, 0.f, 1.f)}), 1.f);
+}
+
+void DrawLayeredShadow(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum, float rounding, float extent,
+                       float peakAlpha, ImVec4 color) {
+    if (extent <= 0.f || peakAlpha <= 0.f)
+        return;
+    DrawSoftShadow(draw, {minimum.x, minimum.y + 1.f}, {maximum.x, maximum.y + 1.5f}, rounding,
+                   std::min(extent, 3.5f), peakAlpha * .75f, color);
+    if (extent > 3.5f) {
+        const float dy = std::min(extent * .28f, 6.f);
+        DrawSoftShadow(draw, {minimum.x, minimum.y + dy}, {maximum.x, maximum.y + dy}, rounding, extent,
+                       peakAlpha * .65f, color);
+    }
+}
+
+void DrawSurfaceRect(ImDrawList* draw, ImVec2 a, ImVec2 b, ImVec4 fill, float radius, SurfaceStyle style, bool isDark,
+                     bool elevated) {
+    if (fill.w <= 0.001f || b.x <= a.x || b.y <= a.y)
+        return;
+    if (style == SurfaceStyle::Flat) {
+        AddSmoothRectFilled(draw, a, b, ImGui::GetColorU32(fill), radius);
+        return;
+    }
+    if (elevated && fill.w > .2f) {
+        DrawSoftShadow(draw, {a.x, a.y + 1.f}, {b.x, b.y + 1.5f}, radius, 2.5f, (isDark ? .26f : .10f) * fill.w);
+    }
+    const Oklch o = ToOklch(fill);
+    const ImVec4 top = FromOklch({o.L + (isDark ? .025f : .018f), o.C, o.h}, fill.w);
+    const ImVec4 bot = FromOklch({o.L - (isDark ? .018f : .022f), o.C, o.h}, fill.w);
+    AddSmoothRectGradient(draw, a, b, ImGui::GetColorU32(top), ImGui::GetColorU32(bot), radius);
+    AddTopSpecular(draw, a, b, radius, (isDark ? .10f : .65f) * fill.w);
+}
+
+void DrawFocusGlow(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius, float amount, ImVec4 accent, float width) {
+    amount = std::clamp(amount, 0.f, 1.f);
+    if (amount <= 0.f || width <= 0.f)
+        return;
+    ImVec4 halo = accent;
+    halo.w *= amount * .22f;
+    const float hOut = width + 2.f;
+    AddSmoothRect(draw, {a.x - hOut, a.y - hOut}, {b.x + hOut, b.y + hOut}, ImGui::GetColorU32(halo),
+                  radius + hOut, width * 1.8f);
+    ImVec4 ring = accent;
+    ring.w *= amount;
+    const float rOut = std::max(1.f, width * .75f);
+    AddSmoothRect(draw, {a.x - rOut, a.y - rOut}, {b.x + rOut, b.y + rOut}, ImGui::GetColorU32(ring),
+                  radius + rOut, std::max(1.25f, width * .85f));
+}
+
 void DrawDashedRect(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius, ImU32 color, float thickness, float dash) {
     PathSmoothRect(draw, a, b, radius);
     ImVector<ImVec2> path;
@@ -203,7 +291,9 @@ void DrawDashedRect(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius, ImU32 co
     draw->PathClear();
     if (path.Size < 2)
         return;
-    path.push_back(path[0]);
+    // Copy first: push_back may reallocate and free the storage path[0] refers to.
+    const ImVec2 first = path[0];
+    path.push_back(first);
     dash = std::max(1.f, dash);
     const float gap = dash * .8f;
     float phase = 0; // Distance into the current dash+gap period.
@@ -237,5 +327,35 @@ void DrawDottedLine(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color, float
         const float f = static_cast<float>(i) / static_cast<float>(count);
         draw->AddCircleFilled({from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f}, thickness * .5f, color, 8);
     }
+}
+void PushFontPixels(ImFont* font, float pixels) {
+    const ImGuiContext& g = *GImGui;
+    const float scale = g.FontSizeBase > 0.f && g.FontSize > 0.f ? g.FontSize / g.FontSizeBase : 1.f;
+    ImGui::PushFont(font, std::max(1.f, pixels / scale));
+}
+FittedText FitText(ImFont* font, float size, std::string_view text, float room) {
+    if (text.empty() || room <= 0.f)
+        return {{}, 0.f, !text.empty()};
+    const char *begin = text.data(), *end = begin + text.size(), *rest = nullptr;
+    // CalcTextSizeA stops before the character that reaches max_width, so an exact fit needs a little slack.
+    constexpr float slack = .01f;
+    float width = font->CalcTextSizeA(size, room + slack, 0.f, begin, end, &rest).x;
+    if (rest == end)
+        return {text, width, false};
+    const float dots = font->CalcTextSizeA(size, FLT_MAX, 0.f, "...").x;
+    if (room <= dots)
+        return {{}, 0.f, true};
+    width = font->CalcTextSizeA(size, room - dots + slack, 0.f, begin, end, &rest).x;
+    return {{begin, static_cast<std::size_t>(rest - begin)}, width, true};
+}
+bool AddTextEllipsis(ImDrawList* draw, ImFont* font, float size, ImVec2 position, ImU32 color, std::string_view text, float room) {
+    const FittedText fitted = FitText(font, size, text, room);
+    if (!fitted.text.empty())
+        draw->AddText(font, size, position, color, fitted.text.data(), fitted.text.data() + fitted.text.size());
+    if (fitted.ellipsis && room > 0.f) {
+        const ImVec4 clip{position.x, position.y, position.x + room, position.y + size * 1.5f};
+        draw->AddText(font, size, {position.x + fitted.width, position.y}, color, "...", nullptr, 0.f, &clip);
+    }
+    return fitted.ellipsis;
 }
 } // namespace imkit::detail

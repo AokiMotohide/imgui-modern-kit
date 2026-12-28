@@ -84,7 +84,7 @@ Use primary once per decision area. Secondary, ghost and destructive variants ex
 | Danger | `SubtleDestructive` (`Destructive` in a confirmation) | Deleting or stopping |
 
 - Every button frame is painted by ImKit with smooth corners: the curve eases into the straight edge instead of meeting it with a circular arc. The radius is a quarter of the control height (`Radius::controlShare = .25`), so it keeps its proportion at every density. Only switch tracks and status badges stay round, because they are states, not things to press.
-- A width that follows the label is never narrower than `ActionButtonMinimumWidth()` (four text heights).
+- A width that follows the label is never narrower than `ActionButtonMinimumWidth()` (three text heights).
 - Give every button in a row or column of related actions the width `ActionRowWidth(labels)`, so they line up.
 - An `IconActionButton` without a label is a square.
 
@@ -125,6 +125,27 @@ For a labeled inspector field, use `AxisVector3Field("position", "Position", val
 `SliderFloatWithInput("Gain", &gain, 0.f, 1.f, "%.2f", 0.01f, &interaction)` puts a slider and a number field on one row; both edit the same value, clamped to the range and snapped to `step` when it is above zero. Below about 160 px the number field wraps under the slider. `SliderInputInteraction` reports `activated`, `changed` (also while dragging), `committed` (slider released or number entry confirmed after a change) and `canceled` (Esc), so a host can send progress and the final value separately.
 
 `TransferCurveEditor("falloff", series, state, options, &interaction)` (`imkit/transfer_curve.h`) edits cubic Bezier transfer curves on a 0..1 frame. Each `TransferCurveSeries` holds a host-owned `std::span<TransferCurveNode>` (absolute `pos`, `in`, `out`), a color, a dashed flag and an optional display mapping (`toDisplay` / `fromDisplay` / `user`, for example y^(1/gamma)); dragging converts back with `fromDisplay`. `TransferCurveState` holds the selected series and knot (-1 for none); only the selected knot shows its handles. Drag a knot (its handles follow) or a handle; x stays between the neighbouring knots and the first and last knot keep their x. Click near another curve to select that series. With keyboard focus the arrow keys move the knot by 0.01 (Shift: 0.04) and Esc clears the knot. `TransferCurveInteraction` reports `activated`, `changed`, `committed`, `canceled` (Esc during a drag ends it; values stay as dragged, so restore the host snapshot), `seriesChanged` and `nodeChanged`. `TransferCurveOptions::monotone` keeps every curve non-decreasing after each edit; `TransferCurveClampMonotone(nodes)` does the same on demand.
+
+## Forms and cards
+
+A labelled field puts its label above a full-width control, so narrow inspector panels do not clip it. Cards group fields; `ChoiceCard` picks one of several options that need more than a short label.
+
+```cpp
+if (imkit::BeginSectionCard("source", "Source", "Choose what this output shows.", {&theme})) {
+    imkit::ChoiceCardOptions card;
+    card.subtitle = "1920 x 1080, 60 Hz";
+    card.selected = source == 0;
+    card.components = {&theme};
+    if (imkit::ChoiceCard("hdmi", "HDMI 1", card))
+        source = 0;
+    imkit::LabeledInputText("Name", name, sizeof(name), "Output name");
+    imkit::LabeledSliderFloat("Gamma", &gamma, 1.f, 3.f, "1.0 - 3.0");
+    imkit::SettingToggleRow("Loop playback", &loop, nullptr, {&theme});
+    imkit::EndSectionCard();
+}
+```
+
+Call the `End` function of a card only when its `Begin` returned true. `ComponentOptions::size` selects `Sm`, `Md` or `Lg` buttons. Every call is listed in the [4.3 additions](../reference/v4.3-api.md).
 
 ## Status and notification
 

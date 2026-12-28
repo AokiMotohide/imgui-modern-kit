@@ -110,23 +110,30 @@ int DonutChart(const char* id, const DonutChartView& view, DonutChartOptions lay
     if (hovered >= 0 && ringClicked)
         clicked = hovered;
 
-    // The visible gap equals a small fraction of the thickness; round caps eat half the thickness each side.
-    const float pad = (thickness * .22f + thickness * .5f) / radius;
+    // Flat (butt) segment ends with a fixed gap, so every slice keeps its true share: round caps turned small slices
+    // into dots and ate the gap. While a slice is hovered the others step back.
+    const float gapPx = std::max(2.f, thickness * .14f);
+    const float pad = gapPx * .5f / std::max(1.f, radius);
     float start = -Pi * .5f;
     for (std::size_t i = 0; i < view.segments.size(); ++i) {
         const auto& s = view.segments[i];
         if (!Finite(s.value) || s.value <= 0 || total <= 0)
             continue;
         const float span = s.value / total * 2 * Pi;
-        const ImU32 color = ImGui::GetColorU32(Datum(s, i, o));
-        const float bump = static_cast<int>(i) == hovered ? 2.f : 0.f;
+        ImVec4 datum = Datum(s, i, o);
+        if (hovered >= 0 && static_cast<int>(i) != hovered)
+            datum = detail::WithAlpha(datum, datum.w * .45f);
+        const ImU32 color = ImGui::GetColorU32(datum);
+        const float bump = static_cast<int>(i) == hovered ? std::max(3.f, thickness * .18f) : 0.f;
         if (sum == total && view.segments.size() == 1) {
             draw->AddCircle(c, radius, color, 64, thickness + bump);
-        } else if (span <= pad * 2.f) {
-            const float mid = start + span * .5f;
-            draw->AddCircleFilled({c.x + std::cos(mid) * radius, c.y + std::sin(mid) * radius}, thickness * .5f + bump * .5f, color, 16);
         } else {
-            detail::DrawRingArc(draw, c, radius, thickness + bump, start + pad, start + span - pad, color);
+            // Slices thinner than the gap still show as a hairline, never vanish.
+            const float a0 = start + std::min(pad, span * .25f), a1 = start + span - std::min(pad, span * .25f);
+            const float sweep = std::max(a1 - a0, 1.5f / std::max(1.f, radius));
+            const int segments = std::max(2, static_cast<int>(sweep * radius / 3.f));
+            draw->PathArcTo(c, radius, a0, a0 + sweep, segments);
+            draw->PathStroke(color, ImDrawFlags_None, thickness + bump);
         }
         start += span;
     }
@@ -165,26 +172,38 @@ int DonutChart(const char* id, const DonutChartView& view, DonutChartOptions lay
         if (beside)
             ImGui::SameLine(0, style.ItemSpacing.x * 2.f);
         ImGui::BeginGroup();
-        const float dot = ImGui::GetFontSize() * .62f;
+        const float lineH = ImGui::GetTextLineHeight();
+        const float dot = std::round(ImGui::GetFontSize() * .56f);
+        float maxLabelW = 0.f;
+        for (const auto& s : view.segments)
+            if (Finite(s.value) && s.value >= 0)
+                maxLabelW = std::max(maxLabelW, ImGui::CalcTextSize(Safe(s.label)).x);
+        const float shareW = total > 0 ? ImGui::CalcTextSize("100%").x : 0.f;
+        const float rowW = dot + style.ItemInnerSpacing.x + maxLabelW + (total > 0 ? style.ItemSpacing.x * 2.f + shareW : 0.f);
         for (std::size_t i = 0; i < view.segments.size(); ++i) {
             const auto& s = view.segments[i];
             if (!Finite(s.value) || s.value < 0)
                 continue;
             const ImVec2 p = ImGui::GetCursorScreenPos();
-            ImGui::Dummy({dot, ImGui::GetTextLineHeight()});
-            draw->AddRectFilled({p.x, p.y + (ImGui::GetTextLineHeight() - dot) * .5f},
-                                {p.x + dot, p.y + (ImGui::GetTextLineHeight() + dot) * .5f},
-                                ImGui::GetColorU32(Datum(s, i, o)), dot * .3f);
-            ImGui::SameLine(0, style.ItemInnerSpacing.x);
-            const bool active = static_cast<int>(i) == hovered;
-            ImGui::PushStyleColor(ImGuiCol_Text, active ? TextColor(o) : SecondaryColor(o));
-            ImGui::TextUnformatted(Safe(s.label));
-            ImGui::PopStyleColor();
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::InvisibleButton("##legend", {rowW, lineH});
+            const bool rowHover = ImGui::IsItemHovered();
+            if (rowHover && ImGui::IsItemClicked())
+                clicked = static_cast<int>(i);
+            ImGui::PopID();
+            const bool active = static_cast<int>(i) == hovered || rowHover;
+            if (active)
+                draw->AddRectFilled({p.x - 4.f, p.y - 1.f}, {p.x + rowW + 4.f, p.y + lineH + 1.f},
+                                    ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .07f)), 4.f);
+            draw->AddCircleFilled({p.x + dot * .5f, p.y + lineH * .5f}, dot * .5f,
+                                  ImGui::GetColorU32(Datum(s, i, o)), 16);
+            const float labelX = p.x + dot + style.ItemInnerSpacing.x;
+            draw->AddText({labelX, p.y}, ImGui::GetColorU32(active ? TextColor(o) : SecondaryColor(o)), Safe(s.label));
             if (total > 0) {
                 char share[16];
                 std::snprintf(share, sizeof(share), "%.0f%%", s.value / total * 100.f);
-                ImGui::SameLine(0, style.ItemSpacing.x * 2.f);
-                ImGui::TextUnformatted(share);
+                const float sw = ImGui::CalcTextSize(share).x;
+                draw->AddText({p.x + rowW - sw, p.y}, ImGui::GetColorU32(TextColor(o)), share);
             }
         }
         ImGui::EndGroup();
@@ -243,11 +262,30 @@ void Sparkline(const char* id, const SparklineView& view, SparklineOptions layou
             return ImVec2{origin.x + inset + step * static_cast<float>(i),
                           origin.y + inset + innerHeight * (1.f - (v - low) / (high - low))};
         };
+        const float baseY = origin.y + height - inset + 1.f;
+        const float midY = origin.y + inset + innerHeight * .5f;
+        draw->AddLine({origin.x + inset, midY}, {origin.x + width - inset, midY},
+                      ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .07f)));
+        draw->AddLine({origin.x + inset, baseY}, {origin.x + width - inset, baseY},
+                      ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .14f)));
         if (layout.area) {
-            const ImU32 fill = ImGui::GetColorU32(detail::WithAlpha(color, .14f));
-            for (std::size_t i = 0; i + 1 < values.size(); ++i) {
+            const ImU32 topCol = ImGui::GetColorU32(detail::WithAlpha(color, .26f));
+            const ImU32 botCol = ImGui::GetColorU32(detail::WithAlpha(color, .01f));
+            const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
+            for (std::size_t i = 0; i + 1 < shown; ++i) {
                 const ImVec2 a = point(i), b = point(i + 1);
-                draw->AddQuadFilled(a, b, {b.x, origin.y + height - inset + 1}, {a.x, origin.y + height - inset + 1}, fill);
+                draw->PrimReserve(6, 4);
+                const ImDrawIdx idx = static_cast<ImDrawIdx>(draw->_VtxCurrentIdx);
+                draw->PrimWriteVtx(a, uv, topCol);
+                draw->PrimWriteVtx(b, uv, topCol);
+                draw->PrimWriteVtx({b.x, baseY}, uv, botCol);
+                draw->PrimWriteVtx({a.x, baseY}, uv, botCol);
+                draw->PrimWriteIdx(idx);
+                draw->PrimWriteIdx(static_cast<ImDrawIdx>(idx + 1));
+                draw->PrimWriteIdx(static_cast<ImDrawIdx>(idx + 2));
+                draw->PrimWriteIdx(idx);
+                draw->PrimWriteIdx(static_cast<ImDrawIdx>(idx + 2));
+                draw->PrimWriteIdx(static_cast<ImDrawIdx>(idx + 3));
             }
         }
         draw->PushClipRect(origin, {origin.x + width, origin.y + height}, true);
@@ -255,11 +293,12 @@ void Sparkline(const char* id, const SparklineView& view, SparklineOptions layou
         const std::size_t count = shown;
         for (std::size_t i = 0; i < count; ++i)
             points[i] = point(i);
-        draw->AddPolyline(points.data(), static_cast<int>(count), ImGui::GetColorU32(color), ImDrawFlags_RoundCornersAll, 2.f);
+        draw->AddPolyline(points.data(), static_cast<int>(count), ImGui::GetColorU32(color), ImDrawFlags_RoundCornersAll, 2.2f);
         draw->PopClipRect();
         const ImVec2 last = point(count - 1);
-        draw->AddCircleFilled(last, 5.f, ImGui::GetColorU32(detail::WithAlpha(color, .22f)));
-        draw->AddCircleFilled(last, 2.8f, ImGui::GetColorU32(color));
+        draw->AddCircleFilled(last, 5.5f, ImGui::GetColorU32(detail::WithAlpha(color, .22f)));
+        draw->AddCircleFilled(last, 3.f, ImGui::GetColorU32(color));
+        draw->AddCircle(last, 3.f, ImGui::GetColorU32(ImGuiCol_WindowBg), 16, 1.2f);
         if (hovered) {
             const float mouse = ImGui::GetIO().MousePos.x;
             const std::size_t at = static_cast<std::size_t>(std::clamp((mouse - origin.x - inset) / step + .5f, 0.f, static_cast<float>(count - 1)));
@@ -302,17 +341,18 @@ int BarChart(const char* id, const BarChartView& view, BarChartOptions layout, C
     const std::size_t count = view.bars.size();
     int hovered = -1;
     const float lineHeight = ImGui::GetTextLineHeight();
-    const ImU32 grid = ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .09f));
+    const ImU32 grid = ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .07f));
+    const ImU32 axis = ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .20f));
     if (count) {
         if (vertical) {
-            const float labelBand = lineHeight + 6.f, top = layout.values ? lineHeight + 4.f : 4.f;
+            const float labelBand = lineHeight + 8.f, top = layout.values ? lineHeight + 6.f : 4.f;
             const ImVec2 plotMin{origin.x, origin.y + top}, plotMax{origin.x + width, origin.y + height - labelBand};
             if (layout.grid)
                 for (int i = 0; i <= 3; ++i) {
                     const float y = plotMax.y - (plotMax.y - plotMin.y) * static_cast<float>(i) / 3.f;
-                    draw->AddLine({plotMin.x, y}, {plotMax.x, y}, grid);
+                    draw->AddLine({plotMin.x, y}, {plotMax.x, y}, i == 0 ? axis : grid);
                 }
-            const float slot = width / static_cast<float>(count), barWidth = std::min(slot * .62f, 56.f);
+            const float slot = width / static_cast<float>(count), barWidth = std::min(slot * .58f, 52.f);
             for (std::size_t i = 0; i < count; ++i) {
                 const auto& b = view.bars[i];
                 const float v = Finite(b.value) ? std::clamp(b.value, 0.f, maximum) : 0.f;
@@ -324,22 +364,34 @@ int BarChart(const char* id, const BarChartView& view, BarChartOptions layout, C
                     if (m.x >= cx - slot * .5f && m.x < cx + slot * .5f)
                         hovered = static_cast<int>(i);
                 }
+                const bool isHovered = hovered == static_cast<int>(i);
+                if (isHovered)
+                    draw->AddRectFilled({cx - slot * .44f, plotMin.y}, {cx + slot * .44f, plotMax.y},
+                                        ImGui::GetColorU32(detail::WithAlpha(TextColor(o), .05f)), 4.f);
                 ImVec4 color = b.color.w > 0 ? b.color : ChartColor(o.theme, 0); // One series: one colour.
-                if (hovered >= 0 && hovered != static_cast<int>(i))
-                    color = detail::WithAlpha(color, .55f);
+                if (hovered >= 0 && !isHovered)
+                    color = detail::WithAlpha(color, .45f);
                 if (c.y - a.y > 0) {
-                    draw->AddRectFilled(a, c, ImGui::GetColorU32(color), std::min(barWidth * .3f, 6.f), ImDrawFlags_RoundCornersTop);
-                    detail::DrawOutline(draw, a, c, std::min(barWidth * .3f, 6.f), ImDrawFlags_RoundCornersTop);
+                    const float r = std::min(barWidth * .28f, 6.f);
+                    draw->AddRectFilled(a, c, ImGui::GetColorU32(color), r, ImDrawFlags_RoundCornersTop);
+                    if (!detail::IsOutlined(ImGui::GetStyle()) && c.y - a.y > r + 4.f) {
+                        const ImU32 hi = ImGui::GetColorU32({1.f, 1.f, 1.f, isHovered ? .12f : .05f});
+                        const ImU32 lo = ImGui::GetColorU32({0.f, 0.f, 0.f, .10f});
+                        draw->AddRectFilledMultiColor({a.x, a.y + r}, c, hi, hi, lo, lo);
+                    }
+                    detail::DrawOutline(draw, a, c, r, ImDrawFlags_RoundCornersTop);
                 }
                 if (layout.values && Finite(b.value)) {
                     char text[32];
                     std::snprintf(text, sizeof(text), detail::SafeFormat(layout.format, "fge", "%.0f"), b.value);
                     const float w = ImGui::CalcTextSize(text).x;
-                    draw->AddText({cx - w * .5f, std::max(origin.y, barTop - lineHeight - 2.f)}, ImGui::GetColorU32(TextColor(o)), text);
+                    draw->AddText({cx - w * .5f, std::max(origin.y, barTop - lineHeight - 3.f)},
+                                  ImGui::GetColorU32(isHovered || hovered < 0 ? TextColor(o) : SecondaryColor(o)), text);
                 }
                 const float labelWidth = ImGui::CalcTextSize(Safe(b.label)).x;
                 if (labelWidth <= slot - 4.f)
-                    draw->AddText({cx - labelWidth * .5f, plotMax.y + 4.f}, ImGui::GetColorU32(SecondaryColor(o)), Safe(b.label));
+                    draw->AddText({cx - labelWidth * .5f, plotMax.y + 6.f},
+                                  ImGui::GetColorU32(isHovered ? TextColor(o) : SecondaryColor(o)), Safe(b.label));
             }
         } else {
             float labelWidth = 0;
@@ -352,7 +404,7 @@ int BarChart(const char* id, const BarChartView& view, BarChartOptions layout, C
             if (layout.grid)
                 for (int i = 0; i <= 3; ++i) {
                     const float x = plotMin.x + (plotMax.x - plotMin.x) * static_cast<float>(i) / 3.f;
-                    draw->AddLine({x, plotMin.y}, {x, plotMax.y}, grid);
+                    draw->AddLine({x, plotMin.y}, {x, plotMax.y}, i == 0 ? axis : grid);
                 }
             for (std::size_t i = 0; i < count; ++i) {
                 const auto& b = view.bars[i];
@@ -427,8 +479,12 @@ void Gauge(const char* id, const GaugeView& view, GaugeOptions layout, Component
         } else
             kind = zone.kind;
     const ImVec4 color = available ? KindColor(kind, o) : (o.theme ? o.theme->semantic.textDisabled : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    if (available && fraction > 0.f)
-        detail::DrawRingArc(draw, c, radius, thickness, start, start + sweep * fraction, ImGui::GetColorU32(color));
+    if (available && fraction > 0.f) {
+        const float endAngle = start + sweep * fraction;
+        detail::DrawRingArc(draw, c, radius, thickness, start, endAngle, ImGui::GetColorU32(color));
+        const ImVec2 tip{c.x + std::cos(endAngle) * radius, c.y + std::sin(endAngle) * radius};
+        draw->AddCircleFilled(tip, thickness * .34f, ImGui::GetColorU32(ImGuiCol_WindowBg), 16);
+    }
     const char* value = *Safe(view.value) ? view.value : (available ? "" : "\xE2\x80\x94");
     const ImVec2 valueSize = ImGui::CalcTextSize(value);
     const float inner = std::max(1.f, radius * 1.3f);

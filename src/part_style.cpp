@@ -4,6 +4,7 @@
 #include "part_style_internal.h"
 #include "imgui_internal_compat.h"
 #include <algorithm>
+#include <bitset>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -209,7 +210,7 @@ float DefaultVar(const PartContext &c, Part part, PartVar var) {
     switch (var) {
     case PartVar::Height:
         switch (part) {
-        case Part::SmallButton: return font;
+        case Part::SmallButton: return std::max(font + 4.f * s, std::round(frame * .80f));
         case Part::Checkbox:
         case Part::Radio: return std::round(font * parts.checkHeightScale);
         case Part::Toggle: return std::round(font * parts.toggleHeightScale);
@@ -229,9 +230,12 @@ float DefaultVar(const PartContext &c, Part part, PartVar var) {
     case PartVar::BorderWidth: return read(map.borderVar, 0);
     case PartVar::Radius: return read(map.roundingVar, 0);
     case PartVar::PaddingX: return read(map.paddingVar, 0);
-    case PartVar::PaddingY: return part == Part::SmallButton ? 0.f : read(map.paddingVar, 1);
+    case PartVar::PaddingY:
+        return part == Part::SmallButton ? std::max(2.f * s, std::round(read(map.paddingVar, 1) * .4f))
+                                         : read(map.paddingVar, 1);
     case PartVar::FontSize: return font;
-    case PartVar::PressDepth: return modern && IsButtonLike(part) ? std::round(1.f * s) : 0.f;
+    case PartVar::PressDepth:
+        return (modern && c.theme.surfaceStyle == SurfaceStyle::Tactile && IsButtonLike(part)) ? std::round(1.f * s) : 0.f;
     case PartVar::BoxSize:
         if (part == Part::Checkbox || part == Part::Radio)
             return std::round(font * parts.checkHeightScale);
@@ -250,7 +254,7 @@ float DefaultVar(const PartContext &c, Part part, PartVar var) {
         }
     case PartVar::TrackHeight:
         if (part == Part::Slider)
-            return modern ? std::round(4.f * s) : frame;
+            return modern ? std::round(6.f * s) : frame;
         if (part == Part::Progress)
             return DefaultVar(c, part, PartVar::Height);
         return part == Part::Toggle ? std::round(font * parts.toggleHeightScale) : 0.f;
@@ -285,6 +289,13 @@ ImVec4 DefaultColor(const PartContext &c, Part part, PartState state, PartColor 
             return focus;
         if (modern && part == Part::Checkbox && state == PartState::On)
             return accent;
+        if (modern && c.theme.applied && !c.theme.highContrast && !detail::IsOutlined(ImGui::GetStyle()) &&
+            state == PartState::Rest) {
+            // A check box or radio ring is the control itself, so its edge needs a 3:1-ish boundary, not a hairline.
+            if (part == Part::Checkbox || part == Part::Radio)
+                return detail::WithAlpha(StyleColor(ImGuiCol_Text), c.theme.scheme == ColorScheme::Dark ? .42f : .38f);
+            return detail::WithAlpha(StyleColor(ImGuiCol_Text), c.theme.scheme == ColorScheme::Dark ? .12f : .14f);
+        }
         return StyleColor(map.border);
     case PartColor::Fill:
         switch (state) {
@@ -318,9 +329,18 @@ ImVec4 DeriveState(PartState state, PartColor color, ImVec4 rest) {
     if (color != PartColor::Fill)
         return rest;
     const ImVec4 text = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+    if (rest.w < .05f) {
+        switch (state) {
+        case PartState::Hover: return ImVec4(text.x, text.y, text.z, .08f);
+        case PartState::Pressed: return ImVec4(text.x, text.y, text.z, .15f);
+        default: return rest;
+        }
+    }
+    const bool dark = detail::CurrentIsDark();
+    const detail::Oklch o = detail::ToOklch(rest);
     switch (state) {
-    case PartState::Hover: return detail::MixColor(rest, ImVec4(text.x, text.y, text.z, rest.w), .08f);
-    case PartState::Pressed: return detail::MixColor(rest, ImVec4(text.x, text.y, text.z, rest.w), .16f);
+    case PartState::Hover: return detail::FromOklch({o.L + (dark ? .035f : -.025f), o.C, o.h}, rest.w);
+    case PartState::Pressed: return detail::FromOklch({o.L + (dark ? .07f : -.055f), o.C, o.h}, rest.w);
     default: return rest;
     }
 }
@@ -625,6 +645,24 @@ ResolvedPartStyle ResolvePartStyle(Part part, const PartValues *call) {
     const PartContext &c = Ctx();
     ResolvedPartStyle out;
     out.part = part;
+    // Most parts are drawn without any customisation. Checking the layers once lets those skip 36 colour searches.
+    const auto pushedForPart = [part] {
+        if (GImGui->ColorStack.Size == 0)
+            return false;
+        std::bitset<ImGuiCol_COUNT> pushed;
+        for (const auto &m : GImGui->ColorStack)
+            pushed.set(static_cast<std::size_t>(m.Col));
+        for (std::size_t s = 0; s < PartStateCount; ++s)
+            for (std::size_t k = 0; k < PartColorCount; ++k)
+                if (const ImGuiCol col = detail::ImGuiColorOf(part, static_cast<PartState>(s), static_cast<PartColor>(k));
+                    col >= 0 && pushed.test(static_cast<std::size_t>(col)))
+                    return true;
+        return false;
+    };
+    const bool layered = call || c.theme.overrides.HasPart(part) || pushedForPart() ||
+                         std::any_of(c.colors.begin(), c.colors.end(), [&](const auto &v) { return v.part == part; }) ||
+                         std::any_of(c.scopes.begin(), c.scopes.end(),
+                                     [&](int index) { return NamedValues(c, index, part) != nullptr; });
     for (std::size_t v = 0; v < PartVarCount; ++v) {
         PartLayer layer = PartLayer::Default;
         const auto var = static_cast<PartVar>(v);
@@ -635,7 +673,9 @@ ResolvedPartStyle ResolvePartStyle(Part part, const PartValues *call) {
     for (std::size_t s = 0; s < PartStateCount; ++s)
         for (std::size_t k = 0; k < PartColorCount; ++k) {
             PartLayer layer = PartLayer::Default;
-            out.colors[s][k] = ResolveColor(c, part, static_cast<PartState>(s), static_cast<PartColor>(k), call, layer);
+            const auto state = static_cast<PartState>(s);
+            const auto color = static_cast<PartColor>(k);
+            out.colors[s][k] = layered ? ResolveColor(c, part, state, color, call, layer) : DefaultColor(c, part, state, color);
             out.colorLayers[s][k] = layer;
         }
     return out;
@@ -730,6 +770,10 @@ void SetPartTheme(const Theme &theme, float scale) {
     auto &state = Ctx().theme;
     state.applied = true;
     state.look = theme.look;
+    state.surfaceStyle = theme.surfaceStyle;
+    state.sliderLook = theme.sliderLook;
+    state.scheme = theme.scheme;
+    state.highContrast = theme.contrast == ContrastMode::HighContrast;
     state.scale = scale;
     state.buttonStroke = theme.stroke.button;
     state.focusWidth = theme.stroke.focus;
@@ -738,6 +782,14 @@ void SetPartTheme(const Theme &theme, float scale) {
     state.accent = theme.colors.accent;
     state.onAccent = theme.colors.onAccent;
     state.focus = theme.colors.focus;
+    state.text = theme.colors.text;
+    state.textSecondary = theme.semantic.textSecondary.w > 0 ? theme.semantic.textSecondary : theme.colors.muted;
+    state.textDisabled = theme.semantic.textDisabled.w > 0 ? theme.semantic.textDisabled : theme.colors.muted;
+    state.success = theme.colors.success;
+    state.warning = theme.colors.warning;
+    state.error = theme.colors.destructive;
+    state.typography = theme.typography;
+    state.fonts = theme.fonts;
     state.overrides = theme.partOverrides;
 }
 void PushPartThemeSnapshot() {
@@ -879,21 +931,17 @@ void DrawSoftShadow(ImDrawList *draw, ImVec2 min, ImVec2 max, float radius, floa
     detail::DrawSoftShadow(draw, min, max, radius, extent, alpha, color);
 }
 void DrawFocusRing(ImDrawList *draw, ImVec2 min, ImVec2 max, float radius, float amount, float width, float gap) {
+    (void)gap;
     amount = std::clamp(amount, 0.f, 1.f);
     if (amount <= 0.f)
         return;
     const auto &c = Ctx();
     if (width < 0.f)
         width = (c.theme.applied ? c.theme.focusWidth : 2.f) * Scale(c);
-    if (gap < 0.f)
-        gap = std::max(1.f, width);
     if (width <= 0.f)
         return;
-    ImVec4 color = c.theme.applied ? c.theme.focus : ImGui::GetStyleColorVec4(ImGuiCol_NavCursor);
-    color.w *= amount;
-    const float out = gap + width;
-    detail::AddSmoothRect(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out}, ImGui::GetColorU32(color),
-                          radius + out, width);
+    const ImVec4 color = c.theme.applied ? c.theme.focus : ImGui::GetStyleColorVec4(ImGuiCol_NavCursor);
+    detail::DrawFocusGlow(draw, min, max, radius, amount, color, width);
 }
 void DrawChevron(ImDrawList *draw, ImVec2 center, float size, ImU32 color, ImGuiDir direction, float thickness) {
     detail::DrawChevron(draw, center, size, color, direction, thickness);

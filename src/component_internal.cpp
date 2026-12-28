@@ -1,4 +1,7 @@
 #include "component_internal.h"
+#include "part_style_internal.h"
+#include <imkit/icons.h>
+#include <algorithm>
 #include <imkit/skin.h>
 #include <string_view>
 
@@ -108,5 +111,34 @@ const char* SafeFormat(const char* format, const char* kinds, const char* fallba
         c = end;
     }
     return conversions == 1 ? format : fallback;
+}
+ImVec4 StatusColor(StatusKind kind, const Theme* theme) {
+    const auto& part = CurrentPartTheme();
+    const bool applied = part.applied;
+    switch (kind) {
+    case StatusKind::Success:
+        return theme ? theme->colors.success : applied ? part.success : ImVec4(.30f, .78f, .48f, 1.f);
+    case StatusKind::Warning:
+        return theme ? theme->colors.warning : applied ? part.warning : ImVec4(.95f, .68f, .24f, 1.f);
+    case StatusKind::Error:
+    case StatusKind::Live:
+        return theme ? theme->colors.destructive : applied ? part.error : ImVec4(.92f, .36f, .34f, 1.f);
+    case StatusKind::Active:
+        return theme ? theme->colors.accent : applied ? part.accent : ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
+    default:
+        return theme ? theme->colors.muted : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
+    }
+}
+std::size_t IconLevel(float size) {
+    const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;
+    const float pixels = size * std::max({1.f, scale.x, scale.y});
+    std::size_t level = 0;
+    while (level + 1 < IconPixelSizes.size() && static_cast<float>(IconPixelSizes[level]) < pixels)
+        ++level;
+    return level;
+}
+bool FlatModern(const Theme* theme) {
+    const SurfaceStyle surface = theme ? theme->surfaceStyle : CurrentSurfaceStyle();
+    return !ClassicLook() && surface == SurfaceStyle::Flat && !IsOutlined(ImGui::GetStyle());
 }
 } // namespace imkit::detail

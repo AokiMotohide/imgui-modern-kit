@@ -9,7 +9,7 @@ description: "To keep the 3.3 look, set the old values after you build the theme
 
 | Step | What to do | Why |
 | --- | --- | --- |
-| 1 | Rebuild your application and **every** ImKit static library with the current 4.x headers. Ask for `find_package(imkit 4.2 CONFIG REQUIRED)`. | Several public structs grew. A 3.x object next to a 4.x structure reads the wrong layout. The Dear ImGui revision is unchanged. |
+| 1 | Rebuild your application and **every** ImKit static library with the current 4.x headers. Ask for `find_package(imkit 4.3 CONFIG REQUIRED)`. | Several public structs grew. A 3.x object next to a 4.x structure reads the wrong layout. The Dear ImGui revision is unchanged. |
 | 2 | Look at the app once with the new defaults. Keep them, or restore the old tokens below. | Radii, shadows, motion and control height changed. |
 | 3 | Replace deprecated spellings when the compiler warns. | They still compile in 4.0 but are marked `[[deprecated]]`. |
 | 4 | If you call `imkit::Combo`, `BeginCombo`, `RadioButton` or the `Slider*` family, retest them. | They are now ImKit wrappers, not forwards to `ImGui::`. |
@@ -101,3 +101,53 @@ The full list is in the [changelog](https://github.com/AokiMotohide/imgui-modern
 | 4 | Keep the modern smooth-corner default or select `ThemePreset::Classic`. | All 22 controls now draw with smooth continuous corners by default; `Classic` keeps 4.1 Dear ImGui shapes. |
 
 See [4.2 additions](../../api/v4-2/) for the new headers, four-layer customisation (`imkit/part_style.h`) and ownership contracts.
+
+## Upgrading from 4.2 to 4.3
+
+4.3 adds form and card components, makes flat surfaces and the track slider the default, changes several node editor defaults and adds timeline display options. Public structures grew, so rebuild your application and every linked ImKit library with the 4.3 headers.
+
+| Step | What to do | Why |
+| --- | --- | --- |
+| 1 | Rebuild your application and **every** ImKit library with the 4.3 headers. Request `find_package(imkit 4.3 CONFIG REQUIRED)`. | `Theme`, `ComponentOptions`, `SliderStyle`, `TimelineOptions`, `TimelineLabels` and `HierarchyRowView` grew. A `4.2` request will not resolve. |
+| 2 | Replace positional aggregate initialisation of `TimelineOptions`, `TimelineLabels` and `Theme` with designated initialisers or member assignment. | New members were inserted before existing ones, so positional values would move to other members. |
+| 3 | Check code that reads the item after `Segmented`. | The control is now one item: `GetItemRectMin/Max` and `IsItemHovered` refer to the whole control, not to the last segment. |
+| 4 | Look at the application once. Keep the new defaults or restore the values below. | The default look changed. |
+
+### Surfaces, sliders and type
+
+| 4.3 default | Set for the earlier value |
+| --- | --- |
+| `Theme::surfaceStyle` is `Flat`; buttons have no press depth | `theme.surfaceStyle = imkit::SurfaceStyle::Tactile;` (see below) |
+| `Theme::sliderLook` is `Track`, with the value in a box | No value matches 4.2 (see below) |
+| Slider rail height 6 | `theme.partOverrides.SetVar(imkit::Part::Slider, imkit::PartVar::TrackHeight, 4.f);` |
+| `typography.heading` is 16 | `theme.typography.heading = 15.f;` then `imkit::ResolveTheme(theme);` |
+| `ActionButtonMinimumWidth()` is three text heights | Pass `ImVec2(ImGui::GetFontSize() * 4.f, 0)` as the button size |
+
+```cpp
+auto theme = imkit::MakeTheme(imkit::ThemePreset::PrecisionDark);
+theme.typography.heading = 15.f;
+imkit::ResolveTheme(theme);
+theme.surfaceStyle = imkit::SurfaceStyle::Tactile;
+theme.partOverrides.SetVar(imkit::Part::Slider, imkit::PartVar::TrackHeight, 4.f);
+imkit::ApplyTheme(theme, 1.0f);
+```
+
+The 4.2 look is not fully restored by these settings:
+
+- `Tactile` restores the 1 px press depth, but it also draws gradients and shadows that 4.2 did not have. `Flat` lacks the top highlight line that 4.2 drew on buttons.
+- 4.2 sliders showed the value as plain text beside the rail. `Track` draws it in a box, and `Fill` draws the value inside the frame.
+- Small buttons are taller, check box and radio edges are stronger, hover and pressed colours are derived differently, and drag fields show their arrows only while hovered or active.
+- `DrawFocusRing` now draws a soft glow and ignores its `gap` argument.
+
+### Node editor
+
+| 4.3 default | Restore 4.2 |
+| --- | --- |
+| Tinted headers, tint 0.18 | `theme.node.headerFill = imkit::NodeHeaderFill::Strip; theme.node.headerTint = .16f;` |
+| Socket seat 2.2 | `theme.node.pinSeat = 0.f;` |
+| Connected links highlighted | `theme.node.highlightLinks = false;` |
+| Unconnected sockets hollow | `theme.node.hollowPins = false;` |
+
+Set these before `MakeNodeStyle(theme)`. If you build `NodeStyle` yourself, set `headerFill`, `headerTint`, `pinSeat`, `highlightConnectedLinks` and `hollowUnconnectedPins` on it. Float values in pin rows now use the `Fill` slider, and long node titles and pin labels end in `...`.
+
+See [4.3 additions](../../api/v4-3/) for the new calls.
