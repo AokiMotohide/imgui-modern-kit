@@ -181,6 +181,7 @@ Colours are `#RRGGBB[AA]`, numbers are plain decimals, switches are `true` or `f
 |---|---|
 | `preset` | A preset ID such as `warm-sand` |
 | `corner` | `sharp`, `soft` or `round` |
+| `surface.style`, `slider.look` | `flat` or `tactile`; `track` or `fill` |
 | `scheme`, `contrast`, `density` | `light` or `dark`; `standard` or `high-contrast`; `compact`, `comfortable` or `touch` |
 | `brand.canvas`, `brand.surface`, `brand.text`, `brand.accent` | Required together; colours |
 | `brand.raised`, `brand.border`, `brand.text-secondary`, `brand.success`, `brand.warning`, `brand.error`, `brand.crown` | Optional colours (`brand.crown` is the top of the window: menu bar and step band) |

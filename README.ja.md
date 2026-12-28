@@ -4,7 +4,7 @@
 
 ImKitは、既存のDear ImGuiアプリに、現代的な見た目と使いやすい部品を足すC++20の静的ライブラリです。テーマを1つ足すだけで始められ、フレームのループは変えません。必要なモジュールだけをリンクできます。
 
-[動画を見る](https://aokimotohide.github.io/imgui-modern-kit/#film) · [ダウンロード](https://github.com/AokiMotohide/imgui-modern-kit/releases/latest) · [マニュアル](https://aokimotohide.github.io/imgui-modern-kit/) · [API参照](https://aokimotohide.github.io/imgui-modern-kit/api/) · [English](README.md)
+[動画を見る（約3分、日英）](https://aokimotohide.github.io/imgui-modern-kit/#film) · [ダウンロード](https://github.com/AokiMotohide/imgui-modern-kit/releases/latest) · [マニュアル](https://aokimotohide.github.io/imgui-modern-kit/) · [API参照](https://aokimotohide.github.io/imgui-modern-kit/api/) · [English](README.md)
 
 [![ImKitの紹介動画: テーマの前後で同じアプリが変わる](website/public/media/imkit-poster.jpg)](https://aokimotohide.github.io/imgui-modern-kit/#film)
 
@@ -19,7 +19,7 @@ ImKitは、既存のDear ImGuiアプリに、現代的な見た目と使いや�
 
 ## Galleryで試す
 
-お使いの環境向けの[v4.2.0パッケージ](https://github.com/AokiMotohide/imgui-modern-kit/releases/tag/v4.2.0)をダウンロードして展開し、`bin/imkit_gallery.exe`（Windows）または `imkit_gallery.app`（macOS）を起動してください。Node Editor専用のGalleryも入っています。Galleryは、アプリがリンクするのと同じ公開部品だけで作ってあります。
+お使いの環境向けの[v4.3.0パッケージ](https://github.com/AokiMotohide/imgui-modern-kit/releases/tag/v4.3.0)をダウンロードして展開し、`bin/imkit_gallery.exe`（Windows）または `imkit_gallery.app`（macOS）を起動してください。Node Editor専用のGalleryも入っています。Galleryは、アプリがリンクするのと同じ公開部品だけで作ってあります。
 
 Windowsでソースからビルドする場合は、次のとおりです。
 
@@ -77,19 +77,20 @@ imkit::End();
 | <img src="docs/images/v4-workspace.gif" alt="タブ、階層、設定、選択部品を1画面にまとめた作業画面" width="470"><br>タブ、階層、設定を1画面に。 | <img src="docs/images/v4-show.gif" alt="キューリストとクリップランチャーでライブ演出を動かす" width="470"><br>GOでライブ演出を動かします。 |
 | <img src="docs/images/v4-charts.gif" alt="ドーナツ、棒、ゲージ、スパークラインのグラフが、ポインターに反応する" width="470"><br>ドーナツ、棒、ゲージ、スパークラインのグラフです。 | <img src="docs/images/v4-surface.gif" alt="フェーダー、ノブ、キー、画像を並べたコントロールサーフェス" width="470"><br>フェーダー、ノブ、キーを、卓のように並べられます。 |
 
-## 4.2の新機能
+## 4.3の新機能
 
-- **4層カスタマイズ基盤と22部品の刷新:** 連続曲率の滑らかな角丸で22個の標準部品を刷新。テーマテキスト（L1 `PartOverrides`）、型付きスタイル・`StyleScope`（L2）、`Skin`（L3）、`Interact()`（L4）、ライブ `ShowStyleEditor`、および4.1の標準形状へ戻せる `ThemePreset::Classic`（計14テーマ）を追加。
-- **OKLCH サーフェスゾーンとウィンドウ役割色:** `Inspector`・`Header`・`ChromeCanvas` の均等な明度段差、ドッキングした窓ごとの役割色 `WindowRole` / `DockTabBand`、浮いた道具窓 `PushFloatingPanel` を導入。
-- **グロー枠と AI / エージェント外部制御表示:** `DrawGlowFrame` と `ExternalControlIndicator` が遠隔操作・自動化セッション中にビューポート外周を光らせ、背景映像の上でもくっきり読める操作ピルを表示。
-- **ワークフロー・曲線・タイムライン・独立モーション:** `StepBand`、`WaitCard`、`SliderFloatWithInput`、`TransferCurveEditor` / `TransferCurveSectionEditor`、`ClipBody::Filmstrip`、Dear ImGui 非依存の `imkit::motion`。
+- 入力欄とカードの部品: ラベル付き入力欄、`ChoiceCard`、セクションカードと折りたたみカード、`ActionButtonRow`、`StatusPill`、`AlertBanner`、文字の部品。ボタンの大きさは `ControlSize` で選びます。
+- `SurfaceStyle`（新しい既定の `Flat` か `Tactile`）と `SliderLook`（新しい既定の `Track` か `Fill`）。
+- タイムラインのツールバー、トラックのボタン、吸着の設定、ホイールのズームを選ぶ項目。
+- キーボード操作、狭い幅、表示倍率、破線の枠の不具合の修正。
 
 | | |
 | --- | --- |
-| <img src="docs/images/v4-glow.gif" alt="グロー枠とExternalControlIndicatorピルによる外部制御セッション表示" width="470"><br>グロー枠と外部・AI制御インジケーター。 | <img src="docs/images/v4-node-editor.gif" alt="ノードエディタで配線をドラッグする: 型で色分けした配線、記号つきのソケット、ノードの状態" width="470"><br>ひと目で読めるノードエディタ。 |
-| <img src="docs/images/v4-tilemap.gif" alt="ポートごとに色分けしたLEDウォールのタイルマップ。ケーブルの順序とツールチップ" width="470"><br>LEDウォールを、ポートごとに色分けしたタイルマップで。 | <img src="docs/images/v4-sprites.gif" alt="スプライトシートの再生と、進捗バーに乗る絵" width="470"><br>スプライトと、進捗バーに乗る絵。 |
+| <img src="docs/images/v4-forms.gif" alt="Forms and cardsの画面: 選択カード、ラベル付き入力欄、表面とスライダーの切り替え" width="470"><br>入力欄とカード。 | <img src="docs/images/v4-glow.gif" alt="グロー枠とExternalControlIndicatorピルによる外部制御セッション表示" width="470"><br>グロー枠と外部制御の表示。 |
+| <img src="docs/images/v4-node-editor.gif" alt="ノードエディタで配線をドラッグする: 型で色分けした配線、記号つきのソケット、ノードの状態" width="470"><br>型で色分けしたノードエディタ。 | <img src="docs/images/v4-tilemap.gif" alt="ポートごとに色分けしたLEDウォールのタイルマップ。ケーブルの順序とツールチップ" width="470"><br>LEDウォールを、ポートごとに色分けしたタイルマップで。 |
+| <img src="docs/images/v4-sprites.gif" alt="スプライトシートの再生と、進捗バーと一緒に動く絵" width="470"><br>スプライトと進捗のつまみ。 | |
 
-アプリと、リンクするすべてのImKitライブラリを、4.2のヘッダーで再ビルドしてください（2件の破壊的変更：`DrawPlateMark` の `PlateMarkDecor` 化、`CornerStyle::Pill` の削除があります）。[移行ガイド](docs/reference/v4移行ガイド.md#41から42へ)、[4.2追加API](docs/reference/4.2追加API.md)、[変更履歴](CHANGELOG.md)を確認してください。4.1では刷新されたノードエディタ、`TileMap`、レイアウトトークン、`Sprite` が加わり、4.0ではブランドテーマ、グラフ、PTZ、`show` モジュールが加わりました。
+アプリと、リンクするすべてのImKitライブラリを、4.3のヘッダーで再ビルドしてください。[移行ガイド](docs/reference/v4移行ガイド.md#42から43へ)、[4.3追加API](docs/reference/4.3追加API.md)、[変更履歴](CHANGELOG.md)を参照してください。4.2では、4層の部品スタイル、面の役割、グロー枠、`imkit::motion` が加わりました。
 
 ## 互換性
 
@@ -109,4 +110,4 @@ v4のABIは、Dear ImGui 1.93.0 WIP docking（コミット `367b2c24f399988ddafc
 
 ## ライセンス
 
-ImKitはMITライセンスです。Dear ImGui、GLFW、任意のフォントは、それぞれのライセンスを保ちます。紹介動画の音楽は `tools/media/music.py` によるオリジナル96小節（128 BPM）スコア、日英ナレーションはGemini Flash TTSを用いて制作され、リポジトリのMITライセンスのもと公開しています（`website/public/media/provenance.json`）。リビジョン、ハッシュ、通知は[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)にあります。
+ImKitはMITライセンスです。Dear ImGui、GLFW、任意のフォントは、それぞれのライセンスを保ちます。4.3の紹介動画の音楽はオリジナルの合成曲（MIT）です。日本語ナレーションはVOICEVOX:九州そらで、その利用規約に従います。英語ナレーションはKokoro-82M（Apache License 2.0）で合成しています。リビジョン、ハッシュ、通知は[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)にあります。

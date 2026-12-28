@@ -73,6 +73,7 @@ ImKit is a C++20 static library of themes, controls and editor components for De
 | [Public API coverage](reference/api-coverage.md) | Every wrapped Dear ImGui overload and ImKit function |
 | [Editor API](reference/editor-api.md) | Editor suite types, signatures and provider contracts |
 | [Widget inventory](reference/widget-inventory.md) | The component list and the audit decisions |
+| [4.3 additions](reference/v4.3-api.md) | Form and card components, surface and slider looks, timeline display options |
 | [4.2 additions](reference/v4.2-api.md) | Four-layer customisation, 22 parts, glow frames, OKLCH zones, transfer curves, `imkit::motion` |
 | [4.1 additions](reference/v4.1-api.md) | What 4.1 added, by header |
 | [4.0 additions](reference/v4.0-api.md) | What 4.0 added, by header |
@@ -85,7 +86,8 @@ ImKit is a C++20 static library of themes, controls and editor components for De
 
 | Version | Where |
 | --- | --- |
-| 4.2 | [4.2 additions](reference/v4.2-api.md), [migration guide](reference/migration-v4.md#upgrading-from-41-to-42), [Changelog](../CHANGELOG.md) |
+| 4.3 | [4.3 additions](reference/v4.3-api.md), [migration guide](reference/migration-v4.md#upgrading-from-42-to-43), [Changelog](../CHANGELOG.md) |
+| 4.2 | [4.2 additions](reference/v4.2-api.md), [migration guide](reference/migration-v4.md#upgrading-from-41-to-42) |
 | 4.1 | [4.1 additions](reference/v4.1-api.md), [migration guide](reference/migration-v4.md#upgrading-from-40-to-41) |
 | 4.0 | [4.0 additions](reference/v4.0-api.md), [migration guide](reference/migration-v4.md) |
 | 3.3 and 3.2 | [3.3 additions](reference/v3.3-api.md), [3.2 additions](reference/v3.2-api.md) |

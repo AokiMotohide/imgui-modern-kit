@@ -58,12 +58,21 @@ def make_gif(movie: Path, dest: Path, seconds: float) -> None:
     """960x540 at 20 fps, at most GIF_BYTES; trades colours, then frame rate, before it gives up."""
     duration = min(seconds, GIF_SECONDS)
     speed = duration / seconds  # <1 speeds a long take up so the whole take fits
-    for colors, fps in [(128, 20), (96, 20), (64, 20), (48, 20), (64, 12)]:
-        base = f"setpts={speed:.9f}*PTS,fps={fps},scale=960:540:flags=lanczos"
-        graph = f"[0:v]{base},split[a][b];[a]palettegen=max_colors={colors}:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(movie), "-filter_complex", graph, "-t", f"{duration:.3f}", "-loop", "0", str(dest)], check=True)
-        if dest.stat().st_size <= GIF_BYTES:
-            return
+    # Two passes keep the frames out of memory, and the finished file replaces the old one only when it is complete.
+    part, palette = dest.with_suffix(".part.gif"), dest.with_suffix(".palette.png")
+    try:
+        for colors, fps in [(128, 20), (96, 20), (64, 20), (48, 20), (64, 12)]:
+            base = f"setpts={speed:.9f}*PTS,fps={fps},scale=960:540:flags=lanczos"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(movie), "-vf", f"{base},palettegen=max_colors={colors}:stats_mode=diff",
+                            "-frames:v", "1", "-update", "1", str(palette)], check=True)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(movie), "-i", str(palette), "-filter_complex",
+                            f"[0:v]{base}[a];[a][1:v]paletteuse=dither=none:diff_mode=rectangle", "-t", f"{duration:.3f}", "-loop", "0", str(part)], check=True)
+            if part.stat().st_size <= GIF_BYTES:
+                part.replace(dest)
+                return
+    finally:
+        part.unlink(missing_ok=True)
+        palette.unlink(missing_ok=True)
     raise RuntimeError(f"GIF exceeds 2 MiB even at 12 fps: {dest}")
 
 
@@ -99,7 +108,7 @@ def main() -> None:
     parser.add_argument("takes", nargs="*", metavar="take", help="one of: " + ", ".join(TAKES))
     parser.add_argument("--gif-only", action="store_true")
     parser.add_argument("--no-gif", action="store_true")
-    parser.add_argument("--jobs", type=int, default=3, help="takes recorded at the same time; each is its own process and steps frame by frame")
+    parser.add_argument("--jobs", type=int, default=2, help="takes recorded at the same time; each is its own process and steps frame by frame")
     parser.add_argument("--check", action="store_true", help="keep a new recording only if its pixels differ from the stored take")
     args = parser.parse_args()
     unknown = [take for take in args.takes if take not in TAKES]

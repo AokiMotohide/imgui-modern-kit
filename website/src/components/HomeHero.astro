@@ -18,10 +18,11 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
 	<div class="imkit-hero-image imkit-film" id="film">
         <video controls playsinline preload="metadata"
             poster={`${base}/media/imkit-poster.jpg?v=${revision}`}
-            aria-label={english ? `ImKit ${edition} introduction film, about three minutes, with music.` : `ImKit ${edition}の紹介動画（約3分）。BGM付き。`}>
+            aria-label={english ? `ImKit ${edition} introduction film, about three minutes, with narration and music.` : `ImKit ${edition}の紹介動画（約3分）。ナレーションとBGM付き。`}>
             <source src={`${base}/media/${film}?v=${revision}`} type="video/mp4" />
+            <track kind="subtitles" src={`${base}/media/imkit-film-${language}.vtt?v=${revision}`} srclang={language} label={english ? 'English' : '日本語'} />
         </video>
-        <p>{english ? `ImKit ${edition} film · About 3 minutes · Recorded in the Gallery · Narration: Gemini TTS (Charon) · Original 96-bar score (MIT)` : `ImKit ${edition}の紹介動画 · 約3分 · Galleryを実際に操作して録画 · ナレーション: Gemini TTS（Aoede） · 96小節オリジナル楽曲（MIT）`}</p>
+        <p>{english ? `ImKit ${edition} film · About 3 minutes · Recorded in the Gallery · Narration: synthesized with Kokoro-82M (Apache 2.0) · Original score (MIT)` : `ImKit ${edition}の紹介動画 · 約3分 · Galleryを実際に操作して録画 · ナレーション: VOICEVOX:九州そら · オリジナル楽曲（MIT）`}</p>
     </div>
 	<div class="imkit-hero-stack">
 		<div class="imkit-hero-copy">

@@ -4,7 +4,7 @@
 
 ImKit is a C++20 static library that gives an existing Dear ImGui app a modern look and richer controls. Add one theme, keep your frame loop, and link only the modules you need.
 
-[Watch the film](https://aokimotohide.github.io/imgui-modern-kit/en/#film) · [Download](https://github.com/AokiMotohide/imgui-modern-kit/releases/latest) · [Manual](https://aokimotohide.github.io/imgui-modern-kit/en/) · [API reference](https://aokimotohide.github.io/imgui-modern-kit/en/api/) · [日本語](README.ja.md)
+[Watch the film (about 3 minutes, Japanese and English)](https://aokimotohide.github.io/imgui-modern-kit/en/#film) · [Download](https://github.com/AokiMotohide/imgui-modern-kit/releases/latest) · [Manual](https://aokimotohide.github.io/imgui-modern-kit/en/) · [API reference](https://aokimotohide.github.io/imgui-modern-kit/en/api/) · [日本語](README.ja.md)
 
 [![ImKit film: the same app before and after a theme](website/public/media/imkit-poster.jpg)](https://aokimotohide.github.io/imgui-modern-kit/en/#film)
 
@@ -19,7 +19,7 @@ ImKit is a C++20 static library that gives an existing Dear ImGui app a modern l
 
 ## Try the Gallery
 
-Download the [v4.2.0 package](https://github.com/AokiMotohide/imgui-modern-kit/releases/tag/v4.2.0) for your platform, extract it and run `bin/imkit_gallery.exe` (Windows) or `imkit_gallery.app` (macOS). The package also holds a Node Editor Gallery. The Gallery uses the same public components your application links.
+Download the [v4.3.0 package](https://github.com/AokiMotohide/imgui-modern-kit/releases/tag/v4.3.0) for your platform, extract it and run `bin/imkit_gallery.exe` (Windows) or `imkit_gallery.app` (macOS). The package also holds a Node Editor Gallery. The Gallery uses the same public components your application links.
 
 To build it from source on Windows:
 
@@ -78,19 +78,20 @@ The [module recipes](docs/getting-started/examples-recipes.md) list the header, 
 | <img src="docs/images/v4-workspace.gif" alt="Workspace with tabs, hierarchy, settings and choices" width="470"><br>Tabs, hierarchy and settings in one screen. | <img src="docs/images/v4-show.gif" alt="Cue list and clip launcher running a live show" width="470"><br>Run a live show with GO. |
 | <img src="docs/images/v4-charts.gif" alt="Donut, bar, gauge and sparkline charts reacting to the pointer" width="470"><br>Donut, bar, gauge and sparkline charts. | <img src="docs/images/v4-surface.gif" alt="A control surface with faders, knobs, keys and pictures" width="470"><br>Lay out faders, knobs and keys like a console. |
 
-## What is new in 4.2
+## What is new in 4.3
 
-- Four-layer customisation (`ThemeLook`, 22 `PartId` overrides, OKLCH colour zones and `WindowRole`), plus `Classic` as the 14th built-in theme preset.
-- `DrawGlowFrame` for gradient perimeter glows and `ExternalControlIndicator` for hardware-controlled or remote-active parameter badges.
-- `StepBand` for parameter automation lanes, `TransferCurveEditor` for LUT and response curves, and `ClipBody::Filmstrip` for thumbnail strips in the timeline.
-- `imkit::motion`, a standalone animation library for timelines, springs and easing that compiles without Dear ImGui.
+- Form and card components: labelled fields, `ChoiceCard`, section and collapsible cards, `ActionButtonRow`, `StatusPill`, `AlertBanner` and text roles, with `ControlSize` for buttons.
+- `SurfaceStyle` (`Flat`, the new default, or `Tactile`) and `SliderLook` (`Track`, the new default, or `Fill`).
+- Timeline options for the toolbar, track buttons, snap settings and wheel zoom.
+- Fixes for keyboard operation, narrow widths, display scale and dashed outlines.
 
 | | |
 | --- | --- |
-| <img src="docs/images/v4-glow.gif" alt="Glowing perimeter frames and external-control badges updating live" width="470"><br>Gradient perimeter glows and external-control badges. | <img src="docs/images/v4-node-editor.gif" alt="Dragging a wire in the node editor: typed link colours, socket glyphs and node states" width="470"><br>A node editor you can read at a glance. |
-| <img src="docs/images/v4-tilemap.gif" alt="An LED wall tile map coloured by port, with the cable order and a tooltip" width="470"><br>An LED wall as a tile map, coloured by port. | <img src="docs/images/v4-sprites.gif" alt="A sprite sheet playing, and a picture riding the progress bar" width="470"><br>Sprites, and a picture that rides the progress bar. |
+| <img src="docs/images/v4-forms.gif" alt="The Forms and cards page: choice cards, labelled fields, surface and slider switches" width="470"><br>Forms and cards. | <img src="docs/images/v4-glow.gif" alt="Glowing perimeter frames and external-control badges updating live" width="470"><br>Glow frames and external-control badges. |
+| <img src="docs/images/v4-node-editor.gif" alt="Dragging a wire in the node editor: typed link colours, socket glyphs and node states" width="470"><br>Node editor with typed link colours. | <img src="docs/images/v4-tilemap.gif" alt="An LED wall tile map coloured by port, with the cable order and a tooltip" width="470"><br>An LED wall as a tile map, coloured by port. |
+| <img src="docs/images/v4-sprites.gif" alt="A sprite sheet playing, and a picture moving with the progress bar" width="470"><br>Sprites and progress thumbs. | |
 
-Rebuild your application and every linked ImKit library with the 4.2 headers. See the [migration guide](docs/reference/migration-v4.md#upgrading-from-41-to-42), the [4.2 additions](docs/reference/v4.2-api.md) and the [changelog](CHANGELOG.md). 4.0 brought the refreshed default look, brand themes, charts, PTZ, range sliders and the `show` module, and 4.1 redesigned the node editor and added `show::TileMap` and `Sprite`.
+Rebuild your application and every linked ImKit library with the 4.3 headers. See the [migration guide](docs/reference/migration-v4.md#upgrading-from-42-to-43), the [4.3 additions](docs/reference/v4.3-api.md) and the [changelog](CHANGELOG.md). 4.2 brought four-layer part styles, surface zones, glow frames and `imkit::motion`.
 
 ## Compatibility
 
@@ -110,4 +111,4 @@ The v4 ABI targets Dear ImGui 1.93.0 WIP docking commit `367b2c24f399988ddafc0bb
 
 ## License
 
-ImKit is MIT licensed. Dear ImGui, GLFW and optional font assets keep their own licenses. The 4.2 promotional film uses an original 96-bar synthesized score created for this project (MIT) and Gemini Flash TTS narration (`provenance.json`). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for revisions, hashes and notices.
+ImKit is MIT licensed. Dear ImGui, GLFW and optional font assets keep their own licenses. The 4.3 film uses an original synthesized score (MIT). Its Japanese narration is VOICEVOX:九州そら, which follows its own terms of use, and its English narration is synthesized with Kokoro-82M (Apache License 2.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for revisions, hashes and notices.

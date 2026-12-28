@@ -4,9 +4,93 @@
 
 ## Unreleased
 
+## 4.3.0 — 2026-12-28
+
+**ImKit 4.3 adds form and card components, makes flat surfaces and a rail-style slider the default, adds timeline display options and fixes keyboard, narrow-width and display-scale behaviour.** Rebuild your application and every linked ImKit library with the 4.3 headers: public structures grew, some with members inserted before the end. See the [migration guide](docs/reference/migration-v4.md#upgrading-from-42-to-43) and [4.3 additions](docs/reference/v4.3-api.md).
+
+### Added
+
+| Header | Additions |
+| --- | --- |
+| `imkit/components.h` | `ControlSize`, `ComponentOptions::size`, `ActionButton` with an icon, `CompactIconButton`, `LabeledSliderFloat`, `LabeledDragFloat`, `LabeledInputText`, `LabeledCombo`, `LabeledColorEdit4`, `LabeledSearchableCombo`, `ChoiceCard`, `ChoiceCardOptions`, `BeginSectionCard`, `EndSectionCard`, `BeginCollapsibleSectionCard`, `EndCollapsibleSectionCard`, `ActionButtonRow`, `ActionRowItem`, `StatusPill`, `TextTitle`, `TextHeading`, `TextLabel`, `TextCaption`, `KeyValueRow`, `SettingToggleRow(label, value)`, `SectionHeader`, `AlertBanner` |
+| `imkit/theme.h` | `SurfaceStyle` (`Flat`, `Tactile`), `Theme::surfaceStyle`, `Theme::sliderLook`; theme text keys `surface.style` and `slider.look` |
+| `imkit/part_style.h` | `SliderLook` (`Track`, `Fill`), `SliderStyle::look` |
+| `imkit/video.h` | `TrackControlBit`; `TimelineOptions::visibleTrackControls`, `showToolbar`, `showWaveformOptions`, `visibleSnapOptions`, `wheelZoomWithAlt`; `TimelineLabels::fitSelection`, `overviewTooltip`, `stereoWaveforms`, `waveformGain` |
+| `imkit/workflow.h` | `HierarchyRowView::showDetailInline` |
+
+- Gallery: added the Forms and cards page.
+
+### Changed
+
+- The default surface is `Flat` (no button press depth) and the default slider is `Track`; rail height 4 → 6.
+- Node editor defaults: tinted headers (0.18), socket seat 2.2, connected-link highlighting and hollow unconnected sockets, in both `NodeStyle` and `Theme::node`.
+- `typography.heading` 15 → 16; `ActionButtonMinimumWidth()` four → three text heights; small buttons are taller.
+- `Segmented` is one item: `GetItemRectMin/Max` and `IsItemHovered` after it refer to the whole control.
+- `SliderFloatWithInput` shows the value only in the number field.
+- `DrawFocusRing` draws a soft glow and ignores `gap`.
+- Flat surfaces restyle workflow group headers, hierarchy rows and inspector cards. Donut slices have flat ends.
+- Timeline: Ctrl + wheel also zooms over the ruler.
+- Without a theme in the call, `StatusBadge`, `StatusPill` and `AlertBanner` use the status colours of the last applied theme.
+
 ### Fixed
 
-- `DrawSmoothRectBorder` (and every control drawn with `DrawSmoothRect` / `DrawSmoothRectBorder`) no longer doubles the stroke at the start of the top edge. The smooth rounded-rect path now closes the way `ImDrawList::PathRect` does — through a real straight left edge — so thin outlines stay symmetric on all four sides, including at fractional widget positions.
+- `DrawSmoothRectBorder` (and every control drawn with `DrawSmoothRect` / `DrawSmoothRectBorder`) no longer doubles the stroke at the start of the top edge. The smooth rounded-rect path now closes the way `ImDrawList::PathRect` does — through a real straight left edge — so thin outlines stay symmetric on all four sides, including at fractional widget positions. ([#17](https://github.com/AokiMotohide/imgui-modern-kit/pull/17), Anton Korovin)
+- Drawing a dashed rectangle could read freed memory and never finish.
+- Part font sizes (including `SmallButton`) were scaled twice when the UI scale was not 1.
+- `ColorEdit3/4` with `ImGuiColorEditFlags_NoAlpha` no longer shows alpha digits.
+- `IconActionButton` and `CompactIconActionButton` use the 64 px icon atlas level when the size needs it.
+- The fallback "Unavailable" tooltip of disabled buttons can be replaced through `LocaleContext` with the key `unavailable`.
+- Long node titles and pin labels end in `...`.
+
+### Performance
+
+- Cards and `AlertBanner` allocate no memory in a steady frame.
+- Parts without overrides resolve their style faster.
+- A Debug build of the form frame (`tests/form_components.cpp --bench`) went from a median of about 1.9 ms to about 1.55 ms. Release was not measured.
+
+### 日本語
+
+**ImKit 4.3 は、入力欄とカードの部品を追加し、フラットな表面とレール形のスライダーを既定にします。タイムラインの表示の選択肢を加え、キーボード操作、狭い幅での表示、表示倍率の不具合を直します。** 公開構造体が拡張され、末尾以外に加わったメンバーもあるため、アプリとリンクするすべての ImKit ライブラリを 4.3 のヘッダーで再ビルドしてください。詳しくは[移行ガイド](docs/reference/v4移行ガイド.md#42から43へ)と[4.3追加API](docs/reference/4.3追加API.md)を参照してください。
+
+#### 追加
+
+| ヘッダー | 追加 |
+| --- | --- |
+| `imkit/components.h` | `ControlSize`、`ComponentOptions::size`、アイコン付き `ActionButton`、`CompactIconButton`、`LabeledSliderFloat`、`LabeledDragFloat`、`LabeledInputText`、`LabeledCombo`、`LabeledColorEdit4`、`LabeledSearchableCombo`、`ChoiceCard`、`ChoiceCardOptions`、`BeginSectionCard`、`EndSectionCard`、`BeginCollapsibleSectionCard`、`EndCollapsibleSectionCard`、`ActionButtonRow`、`ActionRowItem`、`StatusPill`、`TextTitle`、`TextHeading`、`TextLabel`、`TextCaption`、`KeyValueRow`、`SettingToggleRow(label, value)`、`SectionHeader`、`AlertBanner` |
+| `imkit/theme.h` | `SurfaceStyle`（`Flat`、`Tactile`）、`Theme::surfaceStyle`、`Theme::sliderLook`。テーマテキストのキー `surface.style` と `slider.look` |
+| `imkit/part_style.h` | `SliderLook`（`Track`、`Fill`）、`SliderStyle::look` |
+| `imkit/video.h` | `TrackControlBit`。`TimelineOptions::visibleTrackControls`、`showToolbar`、`showWaveformOptions`、`visibleSnapOptions`、`wheelZoomWithAlt`。`TimelineLabels::fitSelection`、`overviewTooltip`、`stereoWaveforms`、`waveformGain` |
+| `imkit/workflow.h` | `HierarchyRowView::showDetailInline` |
+
+- Gallery に「Forms and cards」ページを追加しました。
+
+#### 変更
+
+- 既定の表面は `Flat`（ボタンは押し込まれません）、既定のスライダーは `Track` です。レールの高さは 4 から 6 になりました。
+- ノードエディタの既定を、色を混ぜる見出し（0.18）、ソケットの台座 2.2、接続された配線の強調、輪郭だけの未接続ソケットにしました。`NodeStyle` と `Theme::node` の両方が対象です。
+- `typography.heading` は 15 から 16、`ActionButtonMinimumWidth()` は文字の高さの4倍から3倍になりました。小さいボタンは高くなりました。
+- `Segmented` は全体が1つのアイテムです。直後の `GetItemRectMin/Max` と `IsItemHovered` は部品全体を指します。
+- `SliderFloatWithInput` は、値を数値欄だけに出します。
+- `DrawFocusRing` は淡い光を描き、`gap` を使いません。
+- フラットな表面では、Workflow の群の見出し、階層の行、インスペクターのカードの見た目が変わります。ドーナツグラフの区切りの端は平らです。
+- タイムラインは、ルーラーの上でも Ctrl + ホイールでズームします。
+- 呼び出しにテーマを渡さない `StatusBadge`、`StatusPill`、`AlertBanner` は、最後に適用したテーマの状態色を使います。
+
+#### 修正
+
+- `DrawSmoothRectBorder`（および `DrawSmoothRect` / `DrawSmoothRectBorder` で描くすべての部品）で、上辺の始点の線が二重になる不具合を直しました。角丸のパスは `ImDrawList::PathRect` と同じく左の直線で閉じるため、細い枠線が4辺で対称になります。（[#17](https://github.com/AokiMotohide/imgui-modern-kit/pull/17)、Anton Korovin）
+- 破線の矩形の描画が、解放済みのメモリを読んで終わらなくなることがある不具合を直しました。
+- 表示倍率が 1 以外のとき、部品のフォントサイズ指定（`SmallButton` を含む）に倍率が二重にかかる不具合を直しました。
+- `ImGuiColorEditFlags_NoAlpha` を指定した `ColorEdit3/4` が、透明度の桁を出さないようにしました。
+- `IconActionButton` と `CompactIconActionButton` は、大きさに応じて 64 px のアイコンアトラスの段も使います。
+- 無効なボタンの既定の文言「Unavailable」を、`LocaleContext` のキー `unavailable` で置き換えられます。
+- 長いノード名とピン名は、末尾を `...` にします。
+
+#### 性能
+
+- カードと `AlertBanner` は、定常状態のフレームでメモリを確保しません。
+- 上書きのない部品のスタイル解決を短くしました。
+- フォーム画面の Debug ビルド（`tests/form_components.cpp --bench`）で、中央値が約 1.9 ms から約 1.55 ms になりました。Release は未計測です。
 
 ## 4.2.0 — 2026-11-23
 

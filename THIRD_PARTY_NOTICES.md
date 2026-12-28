@@ -133,6 +133,11 @@ The 42 additional design-system icons and the 32 LED and live-surface icons (Led
 `tools/design_icons.py`, distributed under the repository MIT license. No third-party
 icon shapes were imported. Seven raster levels (12–64px) are generated from the recorded sources.
 
-## ImKit 4.2 promotional film
+## ImKit 4.3 promotional film
 
-The motion graphics, Japanese and English captions, and the 96-bar original 128 BPM synthesized score (`tools/media/music.py`) are original project assets distributed under the repository MIT license. UI footage is recorded from the native ImKit Gallery and Node Editor companion. Rasterized Inter and Noto Sans JP typography retain the licenses listed above; the film does not redistribute font binaries. Japanese and English narration tracks were generated with Gemini Flash TTS (`Aoede` and `Charon`), and full media provenance is recorded in `website/public/media/provenance.json`. Reproduction scripts: `tools/media/capture.py`, `tools/media/film.py`, `tools/media/music.py`, `tools/media/generate_gemini_assets.py`, `tools/media/generate_studio_backdrops.py` and `tools/media/verify.py`. (Earlier 4.0 and 4.1 films used "Laserpack" under CC BY 4.0 and are superseded in 4.2.)
+The motion graphics, Japanese and English captions and the synthesized score (`tools/media/music.py`) are original project assets distributed under the repository MIT license. UI footage is recorded from the native ImKit Gallery and Node Editor companion. Rasterized Inter and Noto Sans JP typography retain the licenses listed above; the film does not redistribute font binaries.
+
+- Japanese narration: VOICEVOX:九州そら, synthesized with VOICEVOX Engine 0.27.0. The voice track is not covered by the MIT license; its use follows https://voicevox.hiroshiba.jp/term/ and https://zunko.jp/con_ongen_kiyaku.html and needs this credit.
+- English narration: Kokoro-82M v1.0 (voice af_heart), Apache License 2.0, synthesized.
+
+Speech synthesis engines and models are not part of the distribution. Media provenance is recorded in `website/public/media/provenance.json`. Reproduction scripts: `tools/media/capture.py`, `tools/media/stage.py`, `tools/media/narration.py`, `tools/media/music.py`, `tools/media/film.py` and `tools/media/verify.py`. (The 4.0 and 4.1 films used "Laserpack" under CC BY 4.0 and are superseded.)

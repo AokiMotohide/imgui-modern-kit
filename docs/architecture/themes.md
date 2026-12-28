@@ -65,12 +65,21 @@ imkit::SetAccent(theme, ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
 
 The shipped presets keep normal text at 4.5:1 or better against canvas, surface, input and raised surfaces, and accent and destructive foreground pairs at 4.5:1 or better. `ResolveTheme` raises secondary and disabled text to 4.5:1 on the surface and the panel zone, because they are read as captions. Check your own theme with `ValidateContrast`.
 
+### Surface style and slider look
+
+| `Theme` field | Theme text key | Values |
+| --- | --- | --- |
+| `surfaceStyle` | `surface.style` | `flat` (default): flat fills and thin lines. `tactile`: vertical gradients, a top highlight and shadows |
+| `sliderLook` | `slider.look` | `track` (default): rail, round thumb and value box. `fill`: the frame is the slider, with the value inside |
+
+`SliderStyle::look` overrides the slider look for one call. A `track` slider that is too narrow draws as `fill`.
+
 ### Corners and type steps
 
 | Token | Default | Rule |
 | --- | --- | --- |
 | `radius.controlShare` | `.25` | `ResolveTheme` derives the radii from the control height: control = height × share, subtle = half of it, overlay = height × share × 1.6. Set it to 0 to keep pixel radii. `CornerStyle` has `Sharp` (pixel radii), `Soft` (.25) and `Round` (.36); there is no capsule style |
-| `typography` | caption 12, body 14, heading 15, title 22 | Headings sit one step above the body so a panel title never shouts |
+| `typography` | caption 12, body 14, heading 16, title 22 | Headings sit above the body so a panel title never shouts |
 | `layout.checkHeightScale` | 1.15 | Check boxes and radio buttons stay close to the text height |
 
 Splitters and resize grips use the `divider` zone colour, which stands apart from every zone, and turn to the accent under the pointer. A theme file sets `radius.control-share`; radii given in pixels without it switch the proportional corner off.

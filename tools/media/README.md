@@ -1,66 +1,68 @@
 # Media production / 動画の制作
 
-**Maintainers only.** These scripts record the Gallery and cut the film and the README GIFs. They are not part of the library, its API or its packages. Intermediate files go to `out/media` (git-ignored); only the final films, poster, GIFs and `provenance.json` are committed.
+**Maintainers only.** These scripts record the Gallery and make the film and the README GIFs. They are not part of the library, its API or its packages. Intermediate files go to `out/media` (git-ignored); only the films, subtitles, poster, GIFs and `provenance.json` are committed.
 
-**保守者向けです。** Gallery を録画し、紹介動画と README の GIF を作る道具です。ライブラリ、その API、パッケージには含まれません。途中のファイルは `out/media`（git 管理外）に置き、コミットするのは、完成した動画、ポスター、GIF、`provenance.json` だけです。
+**保守者向けです。** Gallery を録画し、紹介動画と README の GIF を作る道具です。ライブラリ、その API、パッケージには含まれません。途中のファイルは `out/media`（git 管理外）に置き、コミットするのは、完成した動画、字幕、ポスター、GIF、`provenance.json` だけです。
 
-## How it fits together / 構成
+## Steps / 段階
 
 | Step / 段階 | Tool / 道具 | Input / 入力 | Output / 出力 |
 | --- | --- | --- | --- |
-| Record / 録画 | `capture.py` | Scenes in `examples/gallery/main.cpp` (`kScenes`), Debug Gallery | `out/media/native/<take>.mkv` (lossless 1080p60), `docs/images/v4-*.gif` |
-| Compose / 編集 | `film.py` | `film.json` (shots on bar lines), `captions.{ja,en}.json`, the takes, the music | `website/public/media/imkit-film-{ja,en}.mp4`, `imkit-poster.jpg`, `provenance.json` |
+| Record / 録画 | `capture.py` | Scenes in `examples/gallery/gallery_capture_motion.cpp`, Debug Gallery | `out/media/native/<take>.mkv` (lossless 1080p60), `docs/images/v4-*.gif` |
+| Speak / 音声 | `narration.py` | `narration.{ja,en}.json`, the shot times in `film.json` | `out/media/tts/<lang>/*.wav` |
+| Place in 3D / 3D 配置 | `stage.py` (run by `film.py` in Blender) | `film.json`, the takes | `out/media/film/stage` (no text, shared by both languages) |
+| Compose / 合成 | `film.py`, `music.py` | The above, `captions.{ja,en}.json` | `website/public/media/imkit-film-{ja,en}.mp4`, `.vtt`, `imkit-poster.jpg`, `provenance.json` |
 | Check / 検査 | `verify.py` | The files above | `out/media/media-validation.json` |
-| Score / 音楽 | `music.py` | The licensed track named in `film.json`, or a synthesized fallback | Used by `film.py` |
 
-The file names carry no version. The release a film belongs to is `edition` in `film.json`, copied to `provenance.json`; the Pages hero reads it from there.
-ファイル名に版は含みません。動画がどのリリースのものかは `film.json` の `edition` で決まり、`provenance.json` に写されます。Pages の先頭の動画は、そこから版を読みます。
+The file names carry no version. `edition` in `film.json` is copied to `provenance.json`, which the Pages hero reads.
+ファイル名に版は含みません。`film.json` の `edition` が `provenance.json` に写り、Pages の先頭の動画がそれを読みます。
 
 ## Updating for a release / リリースごとの更新
 
-Only what changed is recorded again, drawn again and committed. / 変わった部分だけを、録り直し、描き直し、コミットします。
-
 ```
-# 1. Build the Debug Gallery once (through the shared launcher; see AGENTS.md).
-# 2. Re-record every take; keep only those whose pixels changed.
-python tools/media/capture.py --check
-
-# 3. Edit film.json and the captions if shots or words change. Bump "edition" for a new release.
-# 4. See which chunks are stale, then draw them.
-python tools/media/film.py --status
-python tools/media/film.py
-
-# 5. Look at one still per shot, then check the contract.
-python tools/media/film.py --review
-python tools/media/verify.py
+# 1. Raise the version, build the Debug Gallery through the shared launcher (see AGENTS.md). The version is visible on screen.
+python tools/media/capture.py --check       # 2. Record; keep only the takes whose pixels changed.
+python tools/media/narration.py             # 3. After editing film.json, captions.*.json and narration.*.json.
+python tools/media/film.py --preview        # 4. Sparse frames of every shot; add shot ids to look at some.
+python tools/media/film.py                  # 5. Draw what is stale, mix the sound, write both films.
+python tools/media/verify.py                # 6. Check the contract below.
 ```
 
 | Change / 変更 | What runs again / 再実行される範囲 |
 | --- | --- |
-| A caption word / キャプション1語 | The chunks of that shot, in that language / その言語の、そのシーンの塊だけ |
-| A shot's length or camera / シーンの長さやカメラ | The chunks that overlap it / 重なる塊 |
-| A take's pixels changed / take の画素が変わった | Its GIF, and the chunks that show it / その GIF と、それを映す塊 |
-| Gallery change that does not alter a take / take に影響しない Gallery の変更 | Nothing: `capture.py --check` reports it unchanged / 何も。`--check` が「変更なし」と報告 |
-| Drawing code in `film.py` / `film.py` の描画コード | Everything: raise `ENGINE_REV` / 全部。`ENGINE_REV` を上げる |
-| Music / 音楽 | The audio only: `film.py --audio-only` / 音声だけ。`--audio-only` |
+| A caption / キャプション | The 6 s pieces of that shot, in that language / その言語の、そのシーンの6秒ごとの塊 |
+| Camera, shot length or take / カメラ、長さ、録画 | The 3D pieces of that shot, then its film pieces / そのシーンの3D描画と、映画側の塊 |
+| `stage.py` | Every 3D piece / 3D の全部 |
+| Narration or music / ナレーション、音楽 | The sound only: `film.py --audio-only` / 音声だけ |
 
-Chunks (6 s each) are cached in `out/media/film/cache/<lang>`. `--force` draws everything. The final concatenation and the audio mix always run; they are cheap next to drawing.
-塊（1つ6秒）は `out/media/film/cache/<lang>` に残ります。`--force` で全部を描き直します。最後の結合と音声の合成は毎回行いますが、描画に比べて軽い処理です。
+## Programs to install / 必要な道具
+
+| Program | Place | License |
+| --- | --- | --- |
+| FFmpeg | `PATH` | Not redistributed |
+| Blender 5 | Found in `C:\Program Files\Blender Foundation`, or set `IMKIT_BLENDER` | Not redistributed |
+| [VOICEVOX Engine 0.27.0](https://github.com/VOICEVOX/voicevox_engine/releases) (Windows CPU) | `out/media/tts/voicevox/windows-cpu` | Terms of the software and of each voice; the credit `VOICEVOX:九州そら` is required |
+| [Kokoro-82M v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases) (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) | `out/media/tts/dl-kokoro` | Apache-2.0 |
+| Python environment with `kokoro-onnx` and `soundfile` | `out/media/tts/venv` | Not redistributed |
+
+The voice tracks are not covered by the MIT license. Keep the credits on the end card, in `THIRD_PARTY_NOTICES.md`, the README, the Pages hero and the release notes.
+音声は MIT ライセンスの対象外です。クレジットは、終わりの画面、`THIRD_PARTY_NOTICES.md`、README、Pages、リリースノートに残します。
 
 ## Adding a take / take を足す
 
-1. Add a scene to `kScenes` and a `Play…` function in `examples/gallery/main.cpp`. Name the rectangles you aim at with probes (`<take>.layout.json` lists them).
+1. Add a `Play…` function and a row in `kScenes` (`examples/gallery/gallery_capture_motion.cpp`). `Record()` names the rectangles to aim at; `<take>.layout.json` lists them.
 2. Add the take to `TAKES` in `capture.py`, with the GIF name or `None`.
-3. Add a shot to `film.json` and its captions to both `captions.*.json`. `verify.py` fails when the two languages differ or a key is missing.
-4. Add the GIF name to `website/scripts/extract-capture-posters.py` if the Pages should show it.
+3. Add a shot to `film.json` with its captions and narration in both languages. `verify.py` fails when the languages differ.
+4. Add the GIF to `website/scripts/extract-capture-posters.py` if the Pages should show it.
 
 ## Contract / 満たす条件
 
 | Output | Contract |
 | --- | --- |
-| Films | 1920×1080, 60 fps, about 180 s (96 bars at 128 BPM), about −14 LUFS, true peak at most −1.5 dBTP, at most 40 MiB |
+| Films | 1920×1080, 60 fps, 180 s (96 bars at 128 BPM), about −14 LUFS, true peak at most −1.5 dBTP, at most 40 MiB |
+| Narration | Every line ends inside its shot; at most 1.4× speed |
 | GIFs | 960×540, at most 2 MiB, 6–8 s |
-| Music | Kevin MacLeod ft. DarkNES "Laserpack", CC BY 4.0; the credit stays on the end card, in `THIRD_PARTY_NOTICES.md`, the README and the release notes |
 | Evidence | A film shows the Gallery recorded through public Dear ImGui input. It is not validation evidence for native input, IME or hardware |
 
-The audio is never listened to by the scripts: only loudness and true peak are measured. / 音声そのものは聞いて確かめられません。測るのは、ラウドネスとトゥルーピークだけです。
+The scripts measure loudness, true peak and timing. Pronunciation and intonation have to be checked by ear.
+スクリプトが測るのは、ラウドネス、トゥルーピーク、尺だけです。読みと抑揚は、人が聞いて確かめます。

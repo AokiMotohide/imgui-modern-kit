@@ -149,7 +149,12 @@ bool LookPages::LoadFile(GalleryState& s, const std::filesystem::path& path) {
     HostDesignDensity(s) = static_cast<int>(HostTheme(s).density);
     warnings = result.warnings;
     fileMessage = path.filename().string() + ": " + std::to_string(result.applied) + " applied, " + std::to_string(result.ignored) + " skipped";
-    std::snprintf(file, sizeof file, "%s", path.string().c_str());
+    // Files under the working folder are shown by their short path, which Load accepts as well.
+    std::error_code relativeError;
+    auto shown = std::filesystem::proximate(path, relativeError);
+    if (relativeError || shown.empty() || *shown.begin() == "..")
+        shown = path;
+    std::snprintf(file, sizeof file, "%s", shown.generic_string().c_str());
     std::error_code error;
     fileTime = std::filesystem::last_write_time(path, error);
     SyncFromTheme(HostTheme(s));

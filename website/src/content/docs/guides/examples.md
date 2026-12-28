@@ -16,6 +16,7 @@ description: "作りたいものの分野を探し、ヘッダー、CMakeのタ�
 | 作りたいもの | ヘッダーとターゲット | Galleryの画面とソース | 読む文書 |
 | --- | --- | --- | --- |
 | 設定の行、ボタン、入力 | `<imkit/components.h>` · `imkit::imkit` | **Basic controls**、**Rows and palette** · `examples/gallery/gallery.cpp` | [基本コンポーネント](../../features/components/) |
+| ラベル付き入力欄、選択カードとセクションカード、警告 | `<imkit/components.h>` · `imkit::imkit` | **Forms and cards** · `examples/gallery/forms_page.cpp` | [基本コンポーネント](../../features/components/#入力欄とカード) |
 | テーマ、ブランド色、独自の見た目 | `<imkit/theme.h>`、`<imkit/skin.h>` · `imkit::imkit` | **Theme Studio**、**Skins** · `examples/gallery/look_pages.cpp` | [テーマ](../../features/themes/)、[自分の世界観を作る](../../features/make-your-own-look/) |
 | アイコン | `<imkit/icons.h>` · `imkit::imkit` | **Icons** · `examples/gallery/gallery.cpp` | [アイコン](../../features/icons/) |
 | グラフ: ドーナツ、棒、ゲージ、スパークライン | `<imkit/charts.h>` · `imkit::imkit` | **Charts** · `examples/gallery/charts_page.cpp` | [チャート](../../features/charts/) |

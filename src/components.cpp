@@ -329,7 +329,7 @@ bool ActionButton(const char *label, ActionVariant variant, const ImVec2 &size, 
     // A call to action reserves room for its trailing chevron when the width follows the label.
     const float ctaSpace = options.callToAction ? ImGui::GetFontSize() * 1.2f : 0.f;
     ImVec2 buttonSize = size;
-    // A width that follows the label never drops below four text heights, so short labels stay easy to hit.
+    // A width that follows the label never drops below three text heights, so short labels stay easy to hit.
     if (size.x == 0.f)
         buttonSize.x = ActionButtonWidth(label) + ctaSpace;
     // With a chevron, the label starts at the padding and the chevron takes the room after it.
