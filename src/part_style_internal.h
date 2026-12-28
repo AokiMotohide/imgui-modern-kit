@@ -35,6 +35,8 @@ PartThemeState &MutablePartTheme();
 inline bool ClassicLook() { return CurrentPartTheme().look == ThemeLook::Classic; }
 inline SurfaceStyle CurrentSurfaceStyle() { return CurrentPartTheme().surfaceStyle; }
 inline SliderLook CurrentSliderLook() { return CurrentPartTheme().sliderLook; }
+// True when components use the flat modern drawing: not the Classic look, not tactile, not an outlined theme.
+bool FlatModern(const Theme *theme);
 inline bool CurrentIsDark() { return CurrentPartTheme().scheme == ColorScheme::Dark; }
 
 // How a part maps onto Dear ImGui's style, for defaults, for detecting ImGui pushes and for projecting values.

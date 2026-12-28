@@ -17,6 +17,10 @@ inline bool MotionAllowed(const ComponentOptions& o) {
 // 0..1 transition toward `target`; immediate when motion is off or no animation state is supplied.
 float Ease(const ComponentOptions& o, ImGuiID id, float target);
 ImVec4 AccentColor(const ComponentOptions& o);
+// The colour of a status. Without a theme it follows the theme last applied to the context, then the ImGui style.
+ImVec4 StatusColor(StatusKind kind, const Theme* theme);
+// The atlas level that covers `size` logical pixels on this display.
+std::size_t IconLevel(float size);
 inline ImU32 Col(ImVec4 c, float alpha = 1.f) {
     c.w *= alpha;
     return ImGui::GetColorU32(c);

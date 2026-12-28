@@ -3,6 +3,7 @@
 #include <imkit/workflow.h>
 #include <imkit/widgets.h>
 #include "progress_internal.h"
+#include "component_internal.h"
 #include "draw_internal.h"
 #include "part_style_internal.h"
 #include <algorithm>
@@ -213,18 +214,6 @@ PlateColors ResolvePlate(const PlateMarkStyle& s,ComponentOptions o) {
     c.pending=Pick(s.pending,muted);
     return c;
 }
-std::string FitText(ImFont* font,float size,std::string_view text,float room) {
-    if(room<=0.f) return {};
-    if(font->CalcTextSizeA(size,FLT_MAX,0.f,text.data(),text.data()+text.size()).x<=room) return std::string(text);
-    constexpr std::string_view dots="...";
-    room-=font->CalcTextSizeA(size,FLT_MAX,0.f,dots.data(),dots.data()+dots.size()).x;
-    while(!text.empty() && font->CalcTextSizeA(size,FLT_MAX,0.f,text.data(),text.data()+text.size()).x>room) {
-        auto count=text.size()-1;
-        while(count && (static_cast<unsigned char>(text[count])&0xc0)==0x80) --count;
-        text=text.substr(0,count);
-    }
-    return text.empty()?std::string():std::string(text)+std::string(dots);
-}
 StepMarkState StageMark(ProgressStatus status) {
     switch(status) {
     case ProgressStatus::Succeeded:return StepMarkState::Completed;
@@ -422,10 +411,10 @@ StableId StepBand(const char* id,std::span<const StepBandGroup> groups,std::span
                 const float labelX=markCenter.x+plate*.5f+markGap;
                 ImFont* labelFont=isCurrent?strong:font;
                 const float size=item.optional&&!isCurrent?labelSize*.88f:labelSize;
-                const std::string fitted=FitText(labelFont,size,Safe(item.label),cb.x-labelX-markGap*.5f);
                 const bool quiet=!isCurrent && !grown(item) && !item.growth;
-                draw->AddText(labelFont,size,{labelX,centerY-size*.5f},
-                              U(quiet?detail::ReadableOn(muted,trayFill,text):text),fitted.c_str());
+                detail::AddTextEllipsis(draw,labelFont,size,{labelX,centerY-size*.5f},
+                                        U(quiet?detail::ReadableOn(muted,trayFill,text):text),Safe(item.label),
+                                        cb.x-labelX-markGap*.5f);
             }
             if(hovered) {
                 ImGui::BeginTooltip();ImGui::PushTextWrapPos(fontSize*28.f);
@@ -686,14 +675,10 @@ StableId ChoiceGroup(const char* id,const char* title,std::span<const ChoiceItem
             const float textX=minimum.x+style.FramePadding.x+
                 (hasIcon?iconSize+style.ItemInnerSpacing.x:0.f);
             if(hasIcon) {
-                const auto framebufferScale=ImGui::GetIO().DisplayFramebufferScale;
-                const float pixelSize=iconSize*std::max({1.f,framebufferScale.x,framebufferScale.y});
-                int atlasIndex=static_cast<int>(IconPixelSizes.size())-1;
-                for(int level=0;level<static_cast<int>(IconPixelSizes.size());++level)
-                    if(IconPixelSizes[level]>=pixelSize) {atlasIndex=level;break;}
-                const auto texture=layout.icons->textures[static_cast<std::size_t>(atlasIndex)];
+                const std::size_t level=detail::IconLevel(iconSize);
+                const auto texture=layout.icons->textures[level];
                 if(texture.GetTexID()!=ImTextureID{}) {
-                    const auto uv=GetIconRegion(item.icon,IconPixelSizes[atlasIndex]);
+                    const auto uv=GetIconRegion(item.icon,IconPixelSizes[level]);
                     const ImVec2 pos{minimum.x+style.FramePadding.x,minimum.y+(height-iconSize)*.5f};
                     ImGui::GetWindowDrawList()->AddImage(texture,pos,{pos.x+iconSize,pos.y+iconSize},
                         uv.uv0,uv.uv1,ImGui::GetColorU32(accent));
@@ -747,8 +732,7 @@ bool HierarchyGroupHeader(const char* id,const char* label,int count,bool* open,
     ImGui::PushID(id);
     bool local=open?*open:true;
     const auto& style=ImGui::GetStyle();
-    const SurfaceStyle surfaceStyle=o.theme?o.theme->surfaceStyle:detail::CurrentSurfaceStyle();
-    const bool flatModern=!detail::ClassicLook()&&surfaceStyle==SurfaceStyle::Flat&&!detail::IsOutlined(style);
+    const bool flatModern=detail::FlatModern(o.theme);
     if(flatModern) {
         const float width=std::max(1.f,ImGui::GetContentRegionAvail().x);
         const float height=std::max(ImGui::GetFrameHeight()*.88f,ImGui::GetTextLineHeight()+8.f);
@@ -835,8 +819,7 @@ HierarchyRowAction HierarchyRow(const char* id,const HierarchyRowView& row,
     ImGui::BeginDisabled(row.disabled||!row.id);
     const auto& style=ImGui::GetStyle();
     const auto padding=style.FramePadding;
-    const SurfaceStyle surfaceStyle=o.theme?o.theme->surfaceStyle:detail::CurrentSurfaceStyle();
-    const bool flatModern=!detail::ClassicLook()&&surfaceStyle==SurfaceStyle::Flat&&!detail::IsOutlined(style);
+    const bool flatModern=detail::FlatModern(o.theme);
     const bool isDark=o.theme?(o.theme->scheme==ColorScheme::Dark):detail::CurrentIsDark();
     const bool showInlineDetail=row.showDetailInline&&*Safe(row.detail);
     const float font=ImGui::GetFontSize();
@@ -901,26 +884,14 @@ HierarchyRowAction HierarchyRow(const char* id,const HierarchyRowView& row,
     std::string_view visibleLabel=Safe(row.label);
     if(auto suffix=visibleLabel.find("##");suffix!=std::string_view::npos)
         visibleLabel=visibleLabel.substr(0,suffix);
-    float room=std::max(0.f,textEnd-textX);
-    const bool ellipsis=ImGui::CalcTextSize(visibleLabel.data(),visibleLabel.data()+visibleLabel.size()).x>room;
-    if(ellipsis) {
-        room=std::max(0.f,room-ImGui::CalcTextSize("...").x);
-        while(!visibleLabel.empty() && ImGui::CalcTextSize(visibleLabel.data(),visibleLabel.data()+visibleLabel.size()).x>room) {
-            auto count=visibleLabel.size()-1;
-            while(count && (static_cast<unsigned char>(visibleLabel[count])&0xc0)==0x80)--count;
-            visibleLabel=visibleLabel.substr(0,count);
-        }
-    }
+    const float room=std::max(0.f,textEnd-textX);
     draw->PushClipRect({textX,origin.y},{textEnd,origin.y+height},true);
-    draw->AddText(textPos,ImGui::GetColorU32(ImGuiCol_Text),visibleLabel.data(),visibleLabel.data()+visibleLabel.size());
-    if(ellipsis)draw->AddText({textX+ImGui::CalcTextSize(visibleLabel.data(),visibleLabel.data()+visibleLabel.size()).x,textPos.y},
-                             ImGui::GetColorU32(ImGuiCol_Text),"...");
+    detail::AddTextEllipsis(draw,ImGui::GetFont(),font,textPos,ImGui::GetColorU32(ImGuiCol_Text),visibleLabel,room);
     if(showInlineDetail) {
         ImFont* capFont=o.theme&&o.theme->fonts.regular?o.theme->fonts.regular:ImGui::GetFont();
         const ImVec4 capCol=o.theme?o.theme->semantic.textSecondary:style.Colors[ImGuiCol_TextDisabled];
-        const std::string detailFit=FitText(capFont,captionSize,Safe(row.detail),std::max(0.f,textEnd-textX));
-        draw->AddText(capFont,captionSize,{textX,labelY+ImGui::GetTextLineHeight()+1.f},
-                      ImGui::GetColorU32(capCol),detailFit.c_str());
+        detail::AddTextEllipsis(draw,capFont,captionSize,{textX,labelY+ImGui::GetTextLineHeight()+1.f},
+                                ImGui::GetColorU32(capCol),row.detail,room);
     }
     draw->PopClipRect();
     float actionX=origin.x+width-actionWidth+style.ItemSpacing.x;
@@ -957,8 +928,7 @@ std::vector<CollapsibleInspectorEntry>& CollapsibleInspectorStack() {
 bool BeginInspectorCard(const char* id,const char* title,const char* description,
                         const IconAtlas* icons,IconId icon,ComponentOptions o) {
     const ImGuiStyle& style=ImGui::GetStyle();
-    const SurfaceStyle surfaceStyle=o.theme?o.theme->surfaceStyle:detail::CurrentSurfaceStyle();
-    const bool flatModern=!detail::ClassicLook()&&surfaceStyle==SurfaceStyle::Flat&&!detail::IsOutlined(style);
+    const bool flatModern=detail::FlatModern(o.theme);
     const bool isDark=o.theme?(o.theme->scheme==ColorScheme::Dark):detail::CurrentIsDark();
     if(flatModern) {
         ImVec4 surface=o.theme?o.theme->semantic.surface:Mix(style.Colors[ImGuiCol_WindowBg],style.Colors[ImGuiCol_FrameBg],.45f);
@@ -1018,8 +988,7 @@ void EndInspectorCard() {ImGui::EndChild();ImGui::PopStyleColor(2);ImGui::PopSty
 bool BeginCollapsibleInspectorCard(const char* id,const char* title,bool* open,
                                    const IconAtlas* icons,IconId icon,ComponentOptions o) {
     const ImGuiStyle& style=ImGui::GetStyle();
-    const SurfaceStyle surfaceStyle=o.theme?o.theme->surfaceStyle:detail::CurrentSurfaceStyle();
-    const bool flatModern=!detail::ClassicLook()&&surfaceStyle==SurfaceStyle::Flat&&!detail::IsOutlined(style);
+    const bool flatModern=detail::FlatModern(o.theme);
     if(flatModern) {
         if(!BeginCollapsibleSectionCard(id,title,open,nullptr,icons,icon,o))
             return false;

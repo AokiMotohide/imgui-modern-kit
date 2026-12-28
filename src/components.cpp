@@ -26,33 +26,20 @@ ImVec4 Mix(ImVec4 a, ImVec4 b, float t) {
 ImVec4 Accent(const Theme *t) {
     return t ? t->colors.accent : ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
 }
-ImVec4 Status(StatusKind kind, const Theme *t) {
-    if (!t)
-        return ImGui::GetStyleColorVec4(kind == StatusKind::Neutral ? ImGuiCol_TextDisabled
-                                                                    : ImGuiCol_CheckMark);
-    switch (kind) {
-    case StatusKind::Success:
-        return t->colors.success;
-    case StatusKind::Warning:
-        return t->colors.warning;
-    case StatusKind::Error:
-    case StatusKind::Live:
-        return t->colors.destructive;
-    case StatusKind::Active:
-        return t->colors.accent;
-    default:
-        return t->colors.muted;
-    }
-}
+ImVec4 Status(StatusKind kind, const Theme *t) { return detail::StatusColor(kind, t); }
 bool Contains(const char *text, const char *query) {
     // ASCII case folding only. UTF-8 non-ASCII bytes are compared unchanged.
     auto fold = [](unsigned char c) { return c < 128 ? static_cast<unsigned char>(std::tolower(c)) : c; };
-    std::string a = text, b = query;
-    for (auto &c : a)
-        c = static_cast<char>(fold(static_cast<unsigned char>(c)));
-    for (auto &c : b)
-        c = static_cast<char>(fold(static_cast<unsigned char>(c)));
-    return a.find(b) != std::string::npos;
+    if (!*query)
+        return true;
+    for (; *text; ++text) {
+        const char *t = text, *q = query;
+        while (*q && *t && fold(static_cast<unsigned char>(*t)) == fold(static_cast<unsigned char>(*q)))
+            ++t, ++q;
+        if (!*q)
+            return true;
+    }
+    return false;
 }
 } // namespace
 namespace {
@@ -278,6 +265,45 @@ struct ControlSizeScope {
             ImGui::PopFont();
     }
 };
+// Pieces shared by the text and icon buttons; each works on the last item.
+void DisabledTooltip(const ComponentOptions &o) {
+    // An empty reason means the host explains it itself; null keeps the generic word.
+    if ((ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) == 0 ||
+        !ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) || (o.disabledReason && !*o.disabledReason))
+        return;
+    ImGui::SetTooltip("%s", o.disabledReason ? o.disabledReason
+                            : o.locale       ? o.locale->Text("unavailable", "Unavailable")
+                                             : "Unavailable");
+}
+void PaintButtonProgress(const ButtonPalette &palette, const ComponentOptions &o, ImVec2 shift) {
+    if (!std::isfinite(o.progress) || o.progress < 0.f)
+        return;
+    // The work the button started, as a fill from the leading edge under the label, clipped to the button's shape.
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    const float inset = std::max(1.f, palette.borderSize);
+    const ImVec2 lo{a.x + shift.x + inset, a.y + shift.y + inset}, hi{b.x + shift.x - inset, b.y + shift.y - inset};
+    const float width = (hi.x - lo.x) * std::clamp(o.progress, 0.f, 1.f);
+    if (width <= 0)
+        return;
+    const bool rtl = o.locale && o.locale->direction == TextDirection::RTL;
+    ImVec4 fill = palette.solid ? palette.text : Accent(o.theme);
+    fill.w = palette.solid ? .22f : .28f;
+    auto *draw = ImGui::GetWindowDrawList();
+    draw->PushClipRect(rtl ? ImVec2{hi.x - width, lo.y} : lo, rtl ? hi : ImVec2{lo.x + width, hi.y}, true);
+    detail::AddSmoothRectFilled(draw, lo, hi, ImGui::GetColorU32(fill),
+                                std::max(0.f, ImGui::GetStyle().FrameRounding - inset));
+    draw->PopClipRect();
+}
+// Hover is a soft tonal wash that fades in; no outline.
+void PaintHoverWash(const ButtonPalette &palette, const ComponentOptions &o, ImVec2 shift, float hover) {
+    if (!o.animation || hover <= 0)
+        return;
+    ImVec4 color = palette.solid ? ImVec4(1, 1, 1, 1) : Accent(o.theme);
+    color.w = (palette.solid ? .10f : .08f) * hover;
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    detail::AddSmoothRectFilled(ImGui::GetWindowDrawList(), {a.x + shift.x, a.y + shift.y}, {b.x + shift.x, b.y + shift.y},
+                                ImGui::GetColorU32(color), ImGui::GetStyle().FrameRounding);
+}
 } // namespace
 float ActionButtonMinimumWidth() { return ImGui::GetFontSize() * 3.f; }
 float ActionButtonWidth(const char *label) {
@@ -312,55 +338,25 @@ bool ActionButton(const char *label, ActionVariant variant, const ImVec2 &size, 
     bool pressed = ImGui::Button(label, buttonSize);
     ImGui::PopStyleColor();
     if(ImGui::IsItemFocused()) ImGui::SetNavCursorVisible(true);
-    // An empty reason means the host explains it itself; null keeps the generic word.
-    if((ImGui::GetItemFlags()&ImGuiItemFlags_Disabled)!=0 &&
-       ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) &&
-       !(options.disabledReason && !*options.disabledReason))
-        ImGui::SetTooltip("%s",options.disabledReason?options.disabledReason:"Unavailable");
+    DisabledTooltip(options);
     pressed = SemanticItem(options,label,accessibility::SemanticRole::Button,accessibility::SemanticAction::Press) || pressed;
     const float hover = detail::Ease(options, id, ImGui::IsItemHovered() ? 1.f : 0.f);
     const ImVec2 shift = PaintButtonFrame(palette, variant, options, hover);
-    auto *draw = ImGui::GetWindowDrawList();
-    if (std::isfinite(options.progress) && options.progress >= 0.f) {
-        // The work the button started, as a fill from the leading edge under the label, clipped to the button's shape.
-        const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        const float inset = std::max(1.f, palette.borderSize);
-        const ImVec2 lo{a.x + shift.x + inset, a.y + shift.y + inset}, hi{b.x + shift.x - inset, b.y + shift.y - inset};
-        const float fraction = std::clamp(options.progress, 0.f, 1.f);
-        const bool rtl = options.locale && options.locale->direction == TextDirection::RTL;
-        const float width = (hi.x - lo.x) * fraction;
-        ImVec4 fill = palette.solid ? palette.text : Accent(t);
-        fill.w = palette.solid ? .22f : .28f;
-        if (width > 0) {
-            draw->PushClipRect(rtl ? ImVec2{hi.x - width, lo.y} : lo, rtl ? hi : ImVec2{lo.x + width, hi.y}, true);
-            detail::AddSmoothRectFilled(draw, lo, hi, ImGui::GetColorU32(fill), std::max(0.f, style.FrameRounding - inset));
-            draw->PopClipRect();
-        }
-    }
+    PaintButtonProgress(palette, options, shift);
     DrawButtonLabel(label, palette.text, shift);
     if (ctaAutoWidth)
         ImGui::PopStyleVar();
     if (options.callToAction)
         DrawCallToAction(id, palette, options, shift);
-    if (options.animation && hover > 0) {
-        // Hover is a soft tonal wash that fades in; no outline.
-        auto color = palette.solid ? ImVec4(1, 1, 1, 1) : Accent(t);
-        color.w = (palette.solid ? .10f : .08f) * hover;
-        const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        detail::AddSmoothRectFilled(draw, {a.x + shift.x, a.y + shift.y}, {b.x + shift.x, b.y + shift.y}, ImGui::GetColorU32(color),
-                                    style.FrameRounding);
-    }
+    PaintHoverWash(palette, options, shift, hover);
     PopButtonPalette(pushed);
     return pressed;
 }
 void DrawAtlasIcon(const IconAtlas& atlas,IconId icon,ImVec2 position,float size,ImU32 tint=0) {
-    const auto scale=ImGui::GetIO().DisplayFramebufferScale;
-    const float pixels=size*std::max({1.f,scale.x,scale.y});
-    int level=5;
-    for(int i=0;i<5;++i) if(IconPixelSizes[i]>=pixels) {level=i;break;}
-    const auto texture=atlas.textures[static_cast<std::size_t>(level)];
+    const std::size_t level=detail::IconLevel(size);
+    const auto texture=atlas.textures[level];
     if(!GetIconInfo(icon) || texture.GetTexID()==ImTextureID{}) return;
-    const auto region=GetIconRegion(icon,IconPixelSizes[static_cast<std::size_t>(level)]);
+    const auto region=GetIconRegion(icon,IconPixelSizes[level]);
     ImGui::GetWindowDrawList()->AddImage(texture,position,{position.x+size,position.y+size},
                                          region.uv0,region.uv1,tint!=0?tint:ImGui::GetColorU32(ImGuiCol_Text));
 }
@@ -392,29 +388,12 @@ bool ActionButton(const char *label, const IconAtlas *icons, IconId icon,
     ImGui::PopStyleColor();
     if (ImGui::IsItemFocused())
         ImGui::SetNavCursorVisible(true);
-    if ((ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0 &&
-        ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) &&
-        !(options.disabledReason && !*options.disabledReason))
-        ImGui::SetTooltip("%s", options.disabledReason ? options.disabledReason : "Unavailable");
+    DisabledTooltip(options);
     pressed = SemanticItem(options, label, accessibility::SemanticRole::Button, accessibility::SemanticAction::Press) || pressed;
     const float hover = detail::Ease(options, id, ImGui::IsItemHovered() ? 1.f : 0.f);
     const ImVec2 shift = PaintButtonFrame(palette, variant, options, hover);
     auto *draw = ImGui::GetWindowDrawList();
-    if (std::isfinite(options.progress) && options.progress >= 0.f) {
-        const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        const float inset = std::max(1.f, palette.borderSize);
-        const ImVec2 lo{a.x + shift.x + inset, a.y + shift.y + inset}, hi{b.x + shift.x - inset, b.y + shift.y - inset};
-        const float fraction = std::clamp(options.progress, 0.f, 1.f);
-        const bool rtl = options.locale && options.locale->direction == TextDirection::RTL;
-        const float width = (hi.x - lo.x) * fraction;
-        ImVec4 fill = palette.solid ? palette.text : Accent(t);
-        fill.w = palette.solid ? .22f : .28f;
-        if (width > 0) {
-            draw->PushClipRect(rtl ? ImVec2{hi.x - width, lo.y} : lo, rtl ? hi : ImVec2{lo.x + width, hi.y}, true);
-            detail::AddSmoothRectFilled(draw, lo, hi, ImGui::GetColorU32(fill), std::max(0.f, style.FrameRounding - inset));
-            draw->PopClipRect();
-        }
-    }
+    PaintButtonProgress(palette, options, shift);
     const ImVec2 a{ImGui::GetItemRectMin().x + shift.x, ImGui::GetItemRectMin().y + shift.y};
     const ImVec2 b{ImGui::GetItemRectMax().x + shift.x, ImGui::GetItemRectMax().y + shift.y};
     const float innerW = std::max(0.f, b.x - a.x - style.FramePadding.x * 2.f - ctaSpace);
@@ -432,11 +411,7 @@ bool ActionButton(const char *label, const IconAtlas *icons, IconId icon,
     draw->PopClipRect();
     if (options.callToAction)
         DrawCallToAction(id, palette, options, shift);
-    if (options.animation && hover > 0) {
-        auto color = palette.solid ? ImVec4(1, 1, 1, 1) : Accent(t);
-        color.w = (palette.solid ? .10f : .08f) * hover;
-        detail::AddSmoothRectFilled(draw, a, b, ImGui::GetColorU32(color), style.FrameRounding);
-    }
+    PaintHoverWash(palette, options, shift, hover);
     PopButtonPalette(pushed);
     return pressed;
 }
@@ -1295,11 +1270,12 @@ bool StatusPill(const char *id, const char *text, StatusKind kind, ComponentOpti
     const ImVec2 size = StatusBadgeSize(text, font);
     ImGui::PushID(id ? id : "##status-pill");
     const ImVec2 pos = ImGui::GetCursorScreenPos();
-    const bool pressed = ImGui::InvisibleButton("##pill", size);
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0, 0, 0, 0)); // The pill draws its own rounded ring.
+    bool pressed = ImGui::InvisibleButton("##pill", size, ImGuiButtonFlags_EnableNav);
+    ImGui::PopStyleColor();
+    pressed = SemanticItem(options, text ? text : "", accessibility::SemanticRole::Button, accessibility::SemanticAction::Press) || pressed;
     const bool hovered = ImGui::IsItemHovered();
     const bool focused = ImGui::IsItemFocused();
-    if (focused)
-        ImGui::SetNavCursorVisible(true);
     ImDrawList *draw = ImGui::GetWindowDrawList();
     if (hovered) {
         const ImVec4 tint = Status(kind, theme);

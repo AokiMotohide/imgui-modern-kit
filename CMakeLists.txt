@@ -486,6 +486,9 @@ if(IMKIT_BUILD_TESTS)
     add_executable(imkit_part_style_test tests/part_style.cpp)
     target_link_libraries(imkit_part_style_test PRIVATE imkit::imkit)
     add_test(NAME imkit.part_style COMMAND imkit_part_style_test)
+    add_executable(imkit_form_components_test tests/form_components.cpp examples/gallery/allocation_probe.cpp)
+    target_link_libraries(imkit_form_components_test PRIVATE imkit::imkit)
+    add_test(NAME imkit.form_components COMMAND imkit_form_components_test)
     add_executable(imkit_transfer_curve_test tests/transfer_curve.cpp)
     target_link_libraries(imkit_transfer_curve_test PRIVATE imkit::imkit)
     add_test(NAME imkit.transfer_curve COMMAND imkit_transfer_curve_test)
@@ -518,7 +521,7 @@ if(IMKIT_BUILD_TESTS)
         imkit_editor_core_test imkit_video_test imkit_cg_test imkit_editor_api_compile
         imkit_icons_test imkit_api_compile
         imkit_window_frame_test imkit_window_frame_api_compile
-        imkit_theme_test imkit_part_style_test imkit_transfer_curve_test
+        imkit_theme_test imkit_part_style_test imkit_form_components_test imkit_transfer_curve_test
         imkit_decor_test imkit_motion_test imkit_motion_curve_api_compile
         imkit_context_smoke
     )
@@ -543,7 +546,7 @@ if(IMKIT_BUILD_TESTS)
             imkit_show_surface_test imkit_show_image_test imkit_show_led_test
             imkit_workflow_test imkit_design_system_test imkit_editor_core_test
             imkit_video_test imkit_cg_test imkit_icons_test imkit_window_frame_test
-            imkit_theme_test imkit_part_style_test imkit_transfer_curve_test
+            imkit_theme_test imkit_part_style_test imkit_form_components_test imkit_transfer_curve_test
             imkit_decor_test imkit_motion_test imkit_context_smoke
         )
         foreach(_t IN LISTS _imkit_pch_unit_tests)

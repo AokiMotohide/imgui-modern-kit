@@ -1,6 +1,7 @@
 #include "draw_internal.h"
 #include <imkit/theme.h>
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 
 namespace imkit::detail {
@@ -311,5 +312,30 @@ void DrawDottedLine(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color, float
         const float f = static_cast<float>(i) / static_cast<float>(count);
         draw->AddCircleFilled({from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f}, thickness * .5f, color, 8);
     }
+}
+FittedText FitText(ImFont* font, float size, std::string_view text, float room) {
+    if (text.empty() || room <= 0.f)
+        return {{}, 0.f, !text.empty()};
+    const char *begin = text.data(), *end = begin + text.size(), *rest = nullptr;
+    // CalcTextSizeA stops before the character that reaches max_width, so an exact fit needs a little slack.
+    constexpr float slack = .01f;
+    float width = font->CalcTextSizeA(size, room + slack, 0.f, begin, end, &rest).x;
+    if (rest == end)
+        return {text, width, false};
+    const float dots = font->CalcTextSizeA(size, FLT_MAX, 0.f, "...").x;
+    if (room <= dots)
+        return {{}, 0.f, true};
+    width = font->CalcTextSizeA(size, room - dots + slack, 0.f, begin, end, &rest).x;
+    return {{begin, static_cast<std::size_t>(rest - begin)}, width, true};
+}
+bool AddTextEllipsis(ImDrawList* draw, ImFont* font, float size, ImVec2 position, ImU32 color, std::string_view text, float room) {
+    const FittedText fitted = FitText(font, size, text, room);
+    if (!fitted.text.empty())
+        draw->AddText(font, size, position, color, fitted.text.data(), fitted.text.data() + fitted.text.size());
+    if (fitted.ellipsis && room > 0.f) {
+        const ImVec4 clip{position.x, position.y, position.x + room, position.y + size * 1.5f};
+        draw->AddText(font, size, {position.x + fitted.width, position.y}, color, "...", nullptr, 0.f, &clip);
+    }
+    return fitted.ellipsis;
 }
 } // namespace imkit::detail

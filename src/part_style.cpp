@@ -4,6 +4,7 @@
 #include "part_style_internal.h"
 #include "imgui_internal_compat.h"
 #include <algorithm>
+#include <bitset>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -644,6 +645,24 @@ ResolvedPartStyle ResolvePartStyle(Part part, const PartValues *call) {
     const PartContext &c = Ctx();
     ResolvedPartStyle out;
     out.part = part;
+    // Most parts are drawn without any customisation. Checking the layers once lets those skip 36 colour searches.
+    const auto pushedForPart = [part] {
+        if (GImGui->ColorStack.Size == 0)
+            return false;
+        std::bitset<ImGuiCol_COUNT> pushed;
+        for (const auto &m : GImGui->ColorStack)
+            pushed.set(static_cast<std::size_t>(m.Col));
+        for (std::size_t s = 0; s < PartStateCount; ++s)
+            for (std::size_t k = 0; k < PartColorCount; ++k)
+                if (const ImGuiCol col = detail::ImGuiColorOf(part, static_cast<PartState>(s), static_cast<PartColor>(k));
+                    col >= 0 && pushed.test(static_cast<std::size_t>(col)))
+                    return true;
+        return false;
+    };
+    const bool layered = call || c.theme.overrides.HasPart(part) || pushedForPart() ||
+                         std::any_of(c.colors.begin(), c.colors.end(), [&](const auto &v) { return v.part == part; }) ||
+                         std::any_of(c.scopes.begin(), c.scopes.end(),
+                                     [&](int index) { return NamedValues(c, index, part) != nullptr; });
     for (std::size_t v = 0; v < PartVarCount; ++v) {
         PartLayer layer = PartLayer::Default;
         const auto var = static_cast<PartVar>(v);
@@ -654,7 +673,9 @@ ResolvedPartStyle ResolvePartStyle(Part part, const PartValues *call) {
     for (std::size_t s = 0; s < PartStateCount; ++s)
         for (std::size_t k = 0; k < PartColorCount; ++k) {
             PartLayer layer = PartLayer::Default;
-            out.colors[s][k] = ResolveColor(c, part, static_cast<PartState>(s), static_cast<PartColor>(k), call, layer);
+            const auto state = static_cast<PartState>(s);
+            const auto color = static_cast<PartColor>(k);
+            out.colors[s][k] = layered ? ResolveColor(c, part, state, color, call, layer) : DefaultColor(c, part, state, color);
             out.colorLayers[s][k] = layer;
         }
     return out;

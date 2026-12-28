@@ -1,4 +1,5 @@
 #include "video_internal.h"
+#include "component_internal.h"
 #include "draw_internal.h"
 #include <imkit/video.h>
 #include <imkit/components.h>
@@ -13,9 +14,7 @@ using impl::AvailableTicks;
 namespace {
 bool TransitionBadge(ImDrawList *draw,const IconAtlas *atlas,TransitionKind kind,bool outgoing,ImVec2 position,float size) {
     if (!atlas || kind==TransitionKind::None) return false;
-    const float pixels=size*std::max(ImGui::GetIO().DisplayFramebufferScale.x,ImGui::GetIO().DisplayFramebufferScale.y);
-    std::size_t level=0;
-    while (level+1<IconPixelSizes.size() && IconPixelSizes[level]<pixels) ++level;
+    const std::size_t level=::imkit::detail::IconLevel(size);
     if (!atlas->textures[level].GetTexID()) return false;
     const auto icon=kind==TransitionKind::Dissolve ? IconId::Dissolve : kind==TransitionKind::Fade ?
         (outgoing ? IconId::FadeOut : IconId::FadeIn) : IconId::Crossfade;
@@ -751,9 +750,7 @@ void Timeline(const char *id, const TimelineProvider &p, TimelineState &s, edito
             }
             if (s.icons && (clip.linked || clip.group)) {
                 const float iconSize=ImGui::GetFontSize();
-                const float pixels=iconSize*std::max(io.DisplayFramebufferScale.x,io.DisplayFramebufferScale.y);
-                std::size_t level=0;
-                while (level+1<IconPixelSizes.size() && IconPixelSizes[level]<pixels) ++level;
+                const std::size_t level=::imkit::detail::IconLevel(iconSize);
                 const auto badge=[&](IconId id) {
                     if (nameLeft+iconSize+12>nameRight || !s.icons->textures[level].GetTexID()) return;
                     const auto region=GetIconRegion(id,IconPixelSizes[level]);
