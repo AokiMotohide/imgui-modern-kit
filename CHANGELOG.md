@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- `DrawSmoothRectBorder` (and every control drawn with `DrawSmoothRect` / `DrawSmoothRectBorder`) no longer doubles the stroke at the start of the top edge. The smooth rounded-rect path now closes the way `ImDrawList::PathRect` does — through a real straight left edge — so thin outlines stay symmetric on all four sides, including at fractional widget positions.
+
 ## 4.2.0 — 2026-11-23
 
 **ImKit 4.2 introduces the four-layer part customisation engine across 22 rebuilt controls, adds OKLCH surface zones and docked window roles, ships `DrawGlowFrame` and `ExternalControlIndicator`, extracts Dear ImGui-free `imkit::motion`, adds `TransferCurveEditor` and timeline filmstrips, and restores 4.1 shapes anytime through the new `Classic` preset (14 built-in themes).** Rebuild your application and every linked ImKit library with the 4.2 headers: public structures grew and two breaking signature/enum changes apply. See the [migration guide](docs/reference/migration-v4.md#upgrading-from-41-to-42) and [4.2 additions](docs/reference/v4.2-api.md).
