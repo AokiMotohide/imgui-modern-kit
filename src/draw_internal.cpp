@@ -170,18 +170,30 @@ void PathSmoothRect(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius) {
         draw->PathRect(a, b);
         return;
     }
-    const float c = k * (.62f / 1.28f); // Control handle length: 0.62 r for the full reach.
+    // Control handle length: 0.62 r for the full reach. When the rectangle leaves less room than that, the corner turns into
+    // a circular arc (0.5523 of the reach) instead of a flattened diamond.
+    const float full = std::clamp((k / std::max(radius, .001f) - 1.f) / .28f, 0.f, 1.f);
+    const float c = k * (.5523f + (.62f / 1.28f - .5523f) * full);
+    // A side without a straight part repeats a point, and a stroke turns that into a spike. Skip those points.
+    const auto near = [](ImVec2 p, ImVec2 q) { return std::fabs(p.x - q.x) + std::fabs(p.y - q.y) < .1f; };
+    const int first = draw->_Path.Size;
+    const auto line = [&](ImVec2 p) {
+        if (draw->_Path.Size == first || !near(draw->_Path.back(), p))
+            draw->PathLineTo(p);
+    };
     // Mirror ImDrawList::PathRect: emit an open chain whose closing segment is the left straight
     // edge. Returning to the first point instead (as an explicit final curve) makes PathStroke's
     // closing segment zero-length, which doubles the stroke normal at the seam on the top edge.
-    draw->PathLineTo({a.x, a.y + k});
+    line({a.x, a.y + k});
     draw->PathBezierCubicCurveTo({a.x, a.y + k - c}, {a.x + k - c, a.y}, {a.x + k, a.y});
-    draw->PathLineTo({b.x - k, a.y});
+    line({b.x - k, a.y});
     draw->PathBezierCubicCurveTo({b.x - k + c, a.y}, {b.x, a.y + k - c}, {b.x, a.y + k});
-    draw->PathLineTo({b.x, b.y - k});
+    line({b.x, b.y - k});
     draw->PathBezierCubicCurveTo({b.x, b.y - k + c}, {b.x - k + c, b.y}, {b.x - k, b.y});
-    draw->PathLineTo({a.x + k, b.y});
+    line({a.x + k, b.y});
     draw->PathBezierCubicCurveTo({a.x + k - c, b.y}, {a.x, b.y - k + c}, {a.x, b.y - k});
+    if (draw->_Path.Size - first > 2 && near(draw->_Path.back(), draw->_Path[first]))
+        draw->_Path.pop_back();
 }
 
 void AddSmoothRectFilled(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float radius) {

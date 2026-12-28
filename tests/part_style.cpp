@@ -116,6 +116,23 @@ void TestSmoothRectBorderGeometry() {
     CheckFringe(8.f, 1.5f, "Smooth rect border stays within the AA fringe (1.5 px)");
     CheckFringe(8.f, 2.f, "Smooth rect border stays within the AA fringe (2 px)");
 
+    // A box whose corners meet has no straight edges; the stroke must stay an even ring, without spikes at the joins.
+    for (const float size : {18.f, 27.f, 27.4f, 40.f}) {
+        const ImVec2 lo{100.f, 50.f}, hi{lo.x + size, lo.y + size};
+        const ImVec2 centre{lo.x + size * .5f, lo.y + size * .5f};
+        const int start = draw->VtxBuffer.Size;
+        imkit::DrawSmoothRectBorder(draw, lo, hi, IM_COL32(255, 255, 255, 255), size * .5f, 3.f);
+        float nearest = size, farthest = 0.f;
+        for (int i = start; i < draw->VtxBuffer.Size; ++i) {
+            const ImVec2 p = draw->VtxBuffer[i].pos;
+            const float distance = std::hypot(p.x - centre.x, p.y - centre.y);
+            nearest = std::fmin(nearest, distance);
+            farthest = std::fmax(farthest, distance);
+        }
+        Check(nearest > size * .5f - 3.f - 1.3f && farthest < size * .5f + 1.3f,
+              "Smooth rect border without straight edges is an even ring");
+    }
+
     // The square fallback relies on the closing segment for its left edge; all four sides must stroke.
     const int first = draw->VtxBuffer.Size;
     imkit::DrawSmoothRectBorder(draw, minimum, maximum, IM_COL32(255, 255, 255, 255), 0.f, 1.f);

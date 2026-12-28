@@ -35,6 +35,7 @@
 ### Fixed
 
 - `DrawSmoothRectBorder` (and every control drawn with `DrawSmoothRect` / `DrawSmoothRectBorder`) no longer doubles the stroke at the start of the top edge. The smooth rounded-rect path now closes the way `ImDrawList::PathRect` does — through a real straight left edge — so thin outlines stay symmetric on all four sides, including at fractional widget positions. ([#17](https://github.com/AokiMotohide/imgui-modern-kit/pull/17), Anton Korovin)
+- Smooth-cornered outlines no longer show spikes when the corners take up the whole side, as on check boxes.
 - Drawing a dashed rectangle could read freed memory and never finish.
 - Part font sizes (including `SmallButton`) were scaled twice when the UI scale was not 1.
 - `ColorEdit3/4` with `ImGuiColorEditFlags_NoAlpha` no longer shows alpha digits.
@@ -79,6 +80,7 @@
 #### 修正
 
 - `DrawSmoothRectBorder`（および `DrawSmoothRect` / `DrawSmoothRectBorder` で描くすべての部品）で、上辺の始点の線が二重になる不具合を直しました。角丸のパスは `ImDrawList::PathRect` と同じく左の直線で閉じるため、細い枠線が4辺で対称になります。（[#17](https://github.com/AokiMotohide/imgui-modern-kit/pull/17)、Anton Korovin）
+- 角が辺の全体を占める図形（チェックボックスなど）で、滑らかな角の枠線に突起が出る不具合を直しました。
 - 破線の矩形の描画が、解放済みのメモリを読んで終わらなくなることがある不具合を直しました。
 - 表示倍率が 1 以外のとき、部品のフォントサイズ指定（`SmallButton` を含む）に倍率が二重にかかる不具合を直しました。
 - `ImGuiColorEditFlags_NoAlpha` を指定した `ColorEdit3/4` が、透明度の桁を出さないようにしました。
