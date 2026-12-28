@@ -279,7 +279,9 @@ void DrawDashedRect(ImDrawList* draw, ImVec2 a, ImVec2 b, float radius, ImU32 co
     draw->PathClear();
     if (path.Size < 2)
         return;
-    path.push_back(path[0]);
+    // Copy first: push_back may reallocate and free the storage path[0] refers to.
+    const ImVec2 first = path[0];
+    path.push_back(first);
     dash = std::max(1.f, dash);
     const float gap = dash * .8f;
     float phase = 0; // Distance into the current dash+gap period.
