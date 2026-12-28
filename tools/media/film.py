@@ -305,8 +305,8 @@ class Film:
         rise = int(16 * (1 - ease_out(t / 0.5)))
         if cap.get("style") == "title":
             self.shade(im, self.side["right"], a)
-            text(im, (900, 370 + rise), words["title"], "en", 172, WHITE, True, a, W - 980)
-            text(im, (908, 590 + rise), words["sub"], self.lang, 40, color, False, a, W - 1000)
+            text(im, (1010, 385 + rise), words["title"], "en", 160, WHITE, True, a, W - 1080)
+            text(im, (1018, 590 + rise), words["sub"], self.lang, 36, color, False, a, W - 1090)
             return
         self.shade(im, self.scrim, a)
         ImageDraw.Draw(im).rounded_rectangle((96, 932 + rise, 102, 1016 + rise), 3, fill=tuple(int(c * a + 8 * (1 - a)) for c in color))
